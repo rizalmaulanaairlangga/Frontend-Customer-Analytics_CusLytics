@@ -37,4 +37,5 @@ export interface CustomerAnalyticsSnapshot {
 
 export interface CustomerAnalyticsService {
   getSnapshot(signal?: AbortSignal): Promise<CustomerAnalyticsSnapshot | null>
+  getCustomerHistory?(customerId: string, signal?: AbortSignal): Promise<CustomerHistoryPoint[]>
 }

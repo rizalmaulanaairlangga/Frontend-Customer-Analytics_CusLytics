@@ -70,9 +70,11 @@ export function ModelEvaluationPage({ service = modelEvaluationService }: { serv
   const selectedId = requestedId || experiments[0]?.id || ''
   const selectedExists = experiments.some((item) => item.id === selectedId)
   useEffect(() => {
-    if (experimentState !== 'success') return
-    if (!requestedId && experiments[0]) setSearchParams({ experimentId: experiments[0].id }, { replace: true })
-  }, [experimentState, experiments, requestedId, setSearchParams])
+    if (experimentState !== 'success' || requestedId || !experiments[0]) return
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.set('experimentId', experiments[0].id)
+    setSearchParams(nextParams, { replace: true })
+  }, [experimentState, experiments, requestedId, searchParams, setSearchParams])
 
   useEffect(() => {
     if (experimentState !== 'success' || !selectedExists) return
@@ -92,6 +94,7 @@ export function ModelEvaluationPage({ service = modelEvaluationService }: { serv
     if (!compareIds.length) return
     const controller = new AbortController()
     Promise.all(compareIds.map((id) => service.getEvaluation(id, controller.signal).catch((error: unknown) => ({ id, error })))).then((results) => {
+      if (controller.signal.aborted) return
       const loaded = results.filter((result): result is ModelEvaluationSnapshot => 'experiment' in result)
       const failed = results.filter((result): result is { id: string; error: unknown } => 'error' in result)
       setComparisons(loaded)
@@ -107,7 +110,13 @@ export function ModelEvaluationPage({ service = modelEvaluationService }: { serv
   }, [comparisons])
   const comparisonIncomplete = comparisons.some((item) => item.metrics.inertia == null || item.metrics.silhouette?.status !== 'valid' || item.clusters.length === 0 || item.clusters.some((cluster) => !cluster.profile || ['recency', 'frequency', 'monetary'].some((metric) => cluster.profile?.[metric as 'recency' | 'frequency' | 'monetary'] == null)))
 
-  function chooseExperiment(id: string) { setEvaluationState('loading'); setEvaluationRequestId(''); setEvaluationError(''); setSnapshot(null); setComparisons([]); setCompareError(''); setSearchParams(id ? { experimentId: id } : {}, { replace: false }); setCompareIds([]) }
+  function chooseExperiment(id: string) {
+    setEvaluationState('loading'); setEvaluationRequestId(''); setEvaluationError(''); setSnapshot(null); setComparisons([]); setCompareError(''); setCompareIds([])
+    const nextParams = new URLSearchParams(searchParams)
+    if (id) nextParams.set('experimentId', id)
+    else nextParams.delete('experimentId')
+    setSearchParams(nextParams, { replace: false })
+  }
   function toggleCompare(id: string) { setComparisons([]); setCompareError(''); setCompareIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]) }
   function changeXAxis(value: ScatterAxis) { if (value === yAxis) setYAxis(xAxis); setXAxis(value) }
   function changeYAxis(value: ScatterAxis) { if (value === xAxis) setXAxis(yAxis); setYAxis(value) }
@@ -121,7 +130,7 @@ export function ModelEvaluationPage({ service = modelEvaluationService }: { serv
 
     {experimentState === 'loading' && <PageSkeleton variant="evaluation" />}
     {(experimentState === 'error' || experimentState === 'unavailable') && <ErrorPanel message={experimentError || 'Experiment metadata could not be loaded.'} retry={retryAll} unavailable={experimentState === 'unavailable'} />}
-    {experimentState === 'success' && experiments.length === 0 && <section className="panel evaluation-empty"><CircleHelp aria-hidden="true"/><div><h2>No successful experiment is available</h2><p>Hasil evaluasi akan tersedia setelah eksperimen K-Means berhasil dijalankan dan backend terhubung.</p><Link to="/ml-studio">Open ML Studio</Link></div></section>}
+    {experimentState === 'success' && experiments.length === 0 && <section className="panel evaluation-empty"><CircleHelp aria-hidden="true"/><div><h2>No successful experiment is available</h2><p>Hasil evaluasi akan tersedia setelah eksperimen K-Means berhasil dijalankan dan backend terhubung.</p><Link to="/?step=segmentation">Open ML Studio</Link></div></section>}
     {experimentState === 'success' && experiments.length > 0 && <>
       <section className="panel evaluation-toolbar reveal reveal-1">
         <label htmlFor="evaluation-experiment">Experiment</label>

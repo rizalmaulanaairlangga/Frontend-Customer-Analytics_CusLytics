@@ -25,7 +25,7 @@ function isCount(value: unknown): value is number | null {
 }
 
 function isOptionalString(value: unknown): boolean {
-  return value === undefined || typeof value === 'string'
+  return value === undefined || value === null || typeof value === 'string'
 }
 
 function isDataset(value: unknown): value is QualityDatasetMetadata {

@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useSearchParams } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { ModelEvaluationPage } from './ModelEvaluationPage'
 import type { ModelEvaluationService } from '../types/modelEvaluation'
+import type { ModelEvaluationSnapshot } from '../types/modelEvaluation'
 import type { MLStudioExperiment } from '../types/mlStudio'
 
 const experiments: MLStudioExperiment[] = [
@@ -34,6 +35,13 @@ function NavigateToSecondExperiment() {
   return <button onClick={() => setSearchParams({ experimentId: 'exp-2' })}>Navigate to second experiment</button>
 }
 
+function EvaluationWorkflowRoute({ service }: { service: ModelEvaluationService }) {
+  const [searchParams] = useSearchParams()
+  return searchParams.get('step') === 'evaluation'
+    ? <ModelEvaluationPage service={service} />
+    : <p>Dataset selection is active.</p>
+}
+
 describe('Model Evaluation page', () => {
   it('shows the honest empty state when no successful experiments are available', async () => {
     renderPage({ getExperiments: vi.fn().mockResolvedValue([]), getEvaluation: vi.fn() })
@@ -49,6 +57,54 @@ describe('Model Evaluation page', () => {
     expect(screen.getAllByText('median').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Customers evaluated').length).toBeGreaterThan(0)
     expect(getEvaluation).toHaveBeenCalledWith('exp-1', expect.any(AbortSignal))
+  })
+
+  it('keeps the Evaluation workflow step when auto-selecting and changing experiments', async () => {
+    const user = userEvent.setup()
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView
+    HTMLElement.prototype.scrollIntoView = vi.fn()
+    const getEvaluation = vi.fn().mockImplementation(async (id: string) => ({
+      ...evaluation,
+      experiment: { ...evaluation.experiment, id },
+    }))
+    const service = { getExperiments: vi.fn().mockResolvedValue(experiments), getEvaluation }
+    try {
+      render(
+        <MemoryRouter initialEntries={['/?step=evaluation']}>
+          <Routes><Route path="/" element={<EvaluationWorkflowRoute service={service} />} /></Routes>
+        </MemoryRouter>,
+      )
+
+      await screen.findByText('18,5')
+      expect(screen.queryByText('Dataset selection is active.')).toBeNull()
+      await user.click(screen.getByRole('combobox', { name: 'Experiment' }))
+      await user.click(screen.getByRole('option', { name: /exp-2/ }))
+      await waitFor(() => expect(getEvaluation).toHaveBeenCalledWith('exp-2', expect.any(AbortSignal)))
+      expect(screen.queryByText('Dataset selection is active.')).toBeNull()
+    } finally {
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView
+    }
+  })
+
+  it('loads evaluation for an older successful experiment', async () => {
+    const user = userEvent.setup()
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView
+    HTMLElement.prototype.scrollIntoView = vi.fn()
+    const getEvaluation = vi.fn().mockImplementation(async (id: string) => ({
+      ...evaluation,
+      experiment: { ...evaluation.experiment, id },
+    }))
+    const service = { getExperiments: vi.fn().mockResolvedValue([experiments[1], experiments[0]]), getEvaluation }
+    try {
+      renderPage(service, '/model-evaluation?experimentId=exp-2')
+      await screen.findByText('18,5')
+      await user.click(screen.getByRole('combobox', { name: 'Experiment' }))
+      await user.click(screen.getByRole('option', { name: /exp-1/ }))
+      await waitFor(() => expect(getEvaluation).toHaveBeenLastCalledWith('exp-1', expect.any(AbortSignal)))
+      expect(await screen.findByText('exp-1')).toBeTruthy()
+    } finally {
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView
+    }
   })
 
   it('uses distinct scatter axes when one axis changes to the currently selected value', async () => {
@@ -84,6 +140,39 @@ describe('Model Evaluation page', () => {
     expect(getEvaluation).toHaveBeenCalledWith('exp-2', expect.any(AbortSignal))
     await user.click(screen.getByLabelText('Compare exp-2'))
     await waitFor(() => expect(screen.queryByText('Preprocessing versions differ')).toBeNull())
+  })
+
+  it('ignores a canceled comparison request after a newer comparison succeeds', async () => {
+    const user = userEvent.setup()
+    let exp1Calls = 0
+    let rejectCanceledRequest: (() => void) | undefined
+    const getEvaluation = vi.fn((id: string, signal: AbortSignal): Promise<ModelEvaluationSnapshot> => {
+      if (id === 'exp-1') {
+        exp1Calls += 1
+        if (exp1Calls === 2) {
+          return new Promise<ModelEvaluationSnapshot>((_resolve, reject) => {
+            signal.addEventListener('abort', () => {
+              rejectCanceledRequest = () => reject(new DOMException('Request aborted', 'AbortError'))
+            }, { once: true })
+          })
+        }
+      }
+      return Promise.resolve({ ...evaluation, experiment: { ...evaluation.experiment, id } })
+    })
+    const service = { getExperiments: vi.fn().mockResolvedValue(experiments), getEvaluation }
+    renderPage(service)
+
+    await screen.findByText('18,5')
+    await user.click(screen.getByLabelText('Compare exp-1'))
+    await user.click(screen.getByLabelText('Compare exp-2'))
+    expect(await screen.findByText('Observed inertia by K')).toBeTruthy()
+    expect(rejectCanceledRequest).toBeDefined()
+
+    await act(async () => {
+      rejectCanceledRequest?.()
+      await Promise.resolve()
+    })
+    expect(screen.queryByText('Evaluation unavailable for exp-1.')).toBeNull()
   })
 
   it('shows backend unavailable and retryable error states without sample results', async () => {

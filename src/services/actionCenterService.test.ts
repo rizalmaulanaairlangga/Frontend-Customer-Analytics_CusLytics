@@ -20,6 +20,17 @@ describe('Action Center service', () => {
     expect(parseActionCenterSnapshot(snapshot)).toEqual(snapshot)
   })
 
+  it('accepts the recommendation categories emitted by backend rules', () => {
+    const categories = ['loyalty', 'reactivation', 'product-affinity', 'channel'] as const
+    const recommendations = categories.map((category, index) => ({
+      ...snapshot.recommendations[0],
+      id: `rec-${index}`,
+      category,
+    }))
+
+    expect(parseActionCenterSnapshot({ ...snapshot, recommendations }).recommendations.map((item) => item.category)).toEqual(categories)
+  })
+
   it('rejects unknown categories instead of displaying an unrecognized rule', () => {
     const invalid = { ...snapshot, recommendations: [{ ...snapshot.recommendations[0], category: 'vip-score' }] }
     expect(() => parseActionCenterSnapshot(invalid)).toThrow(/recommendation response/i)

@@ -1,4 +1,14 @@
-export const actionRecommendationCategories = ['retention', 'repeat-purchase', 'win-back', 'low-cost-reengagement', 'product-recommendation'] as const
+export const actionRecommendationCategories = [
+  'retention',
+  'repeat-purchase',
+  'win-back',
+  'low-cost-reengagement',
+  'product-recommendation',
+  'loyalty',
+  'reactivation',
+  'product-affinity',
+  'channel',
+] as const
 
 export type ActionRecommendationCategory = (typeof actionRecommendationCategories)[number]
 export type ActionRecommendationSource = 'rfm' | 'cluster' | 'product'

@@ -12,6 +12,27 @@ const snapshot: CustomerAnalyticsSnapshot = {
 }
 
 describe('CustomerAnalyticsPage', () => {
+  it('renders loaded RFM counts directly instead of animating them from zero', async () => {
+    const service: CustomerAnalyticsService = { getSnapshot: vi.fn().mockResolvedValue(snapshot) }
+    render(<MemoryRouter><CustomerAnalyticsPage service={service} /></MemoryRouter>)
+
+    const eligibleCustomers = await screen.findByLabelText(/Eligible Customers: 2/)
+    const customersWithRfm = screen.getByLabelText(/Customers with RFM Profiles: 1/)
+    expect(eligibleCustomers.querySelector('strong')?.textContent).toBe('2')
+    expect(customersWithRfm.querySelector('strong')?.textContent).toBe('1')
+  })
+
+  it('shows a same-layout shimmer instead of zero values while the RFM request is pending', () => {
+    const service: CustomerAnalyticsService = { getSnapshot: vi.fn(() => new Promise<CustomerAnalyticsSnapshot | null>(() => {})) }
+    const { container } = render(<MemoryRouter><CustomerAnalyticsPage service={service} /></MemoryRouter>)
+    const skeleton = container.querySelector('.page-skeleton-customers')
+    expect(skeleton?.getAttribute('aria-busy')).toBe('true')
+    expect(skeleton?.querySelectorAll('.customer-kpi')).toHaveLength(4)
+    expect(skeleton?.querySelectorAll('.customer-chart-panel')).toHaveLength(2)
+    expect(skeleton?.querySelectorAll('.customer-directory tbody tr')).toHaveLength(6)
+    expect(screen.queryByText(/^0$/)).toBeNull()
+  })
+
   it('shows four source-backed summary cards and keeps RFM distinct from clustering', async () => {
     const service: CustomerAnalyticsService = { getSnapshot: vi.fn().mockResolvedValue(snapshot) }
     render(<MemoryRouter><CustomerAnalyticsPage service={service} /></MemoryRouter>)
@@ -20,6 +41,8 @@ describe('CustomerAnalyticsPage', () => {
     expect(screen.getByText(/Periode analisis:/).textContent).toContain('2026-08-31')
     expect(screen.getByLabelText(/Eligible Customers: 2/)).toBeTruthy()
     expect(screen.getByLabelText(/Customers with RFM Profiles: 1/)).toBeTruthy()
+    expect(screen.getByLabelText(/Eligible Customers: 2/).querySelector('strong')?.textContent).toBe('2')
+    expect(screen.getByLabelText(/Customers with RFM Profiles: 1/).querySelector('strong')?.textContent).toBe('1')
     expect(screen.getByText(/Profil RFM dan cluster adalah hal berbeda/i)).toBeTruthy()
     expect(screen.getByRole('link', { name: /Go to ML Studio/i }).getAttribute('href')).toBe('/ml-studio')
     expect(screen.getByText('0003')).toBeTruthy()

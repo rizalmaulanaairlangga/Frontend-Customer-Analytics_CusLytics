@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarDays, Layers3, UsersRound, UserRoundCheck, ArrowUpRight } from 'lucide-react'
+import { CalendarDays, Layers3, UsersRound, UserRoundCheck, ArrowUpRight, Sparkles } from 'lucide-react'
 import { CustomerAnalyticsCharts } from '../components/customer-analytics/CustomerAnalyticsCharts'
 import { getUserFacingError } from '../services/userFacingError'
 import { PageSkeleton } from '../components/PageSkeleton'
@@ -10,7 +10,6 @@ import type { CustomerAnalyticsService, CustomerAnalyticsSnapshot } from '../typ
 import { formatNumber } from '../utils/format'
 import { StateBlock } from '../components/StateBlock'
 import { InfoTip } from '../components/InfoTip'
-import { CountUp } from '../components/ui/CountUp'
 
 type LoadState = 'loading' | 'success' | 'unavailable' | 'error'
 interface RequestState { service: CustomerAnalyticsService; retry: number; state: LoadState; message?: string }
@@ -21,7 +20,7 @@ function isConfigurationError(reason: unknown): boolean {
 }
 
 function MetricCard({ label, value, definition, icon: Icon, accent }: { label: string; value: number | string; definition: string; icon: typeof UsersRound; accent: string }) {
-  const displayValue = typeof value === 'number' ? <CountUp value={value} format={(number) => formatNumber(number, { maximumFractionDigits: 0 })} /> : value
+  const displayValue = typeof value === 'number' ? formatNumber(value, { maximumFractionDigits: 0 }) : value
   return <article className={`customer-kpi ${accent}`} aria-label={`${label}: ${typeof value === 'number' ? formatNumber(value, { maximumFractionDigits: 0 }) : value}`}><div className="customer-kpi-heading"><span className="customer-kpi-icon"><Icon size={18} aria-hidden="true" /></span><span>{label}</span><InfoTip label={`${label} definition`}>{definition}</InfoTip></div><strong>{displayValue}</strong></article>
 }
 
@@ -65,7 +64,23 @@ export function CustomerAnalyticsPage({ service = customerAnalyticsService }: { 
     <div className="customer-analytics-page" data-loading={loadState === 'loading'}>
       <header className="customer-page-heading reveal reveal-0"><div><h1>Customer Analytics</h1><p className="page-description">Eksplorasi perilaku pembelian pelanggan melalui Recency, Frequency, dan Monetary.</p>{ready?.summary.analysisPeriod && <p className="customer-period"><CalendarDays size={14} aria-hidden="true" /><span>Periode analisis: <strong>{ready.summary.analysisPeriod.start} — {ready.summary.analysisPeriod.end}</strong></span></p>}</div></header>
 
-      {loadState === 'loading' && <PageSkeleton variant="customers" />}{loadState === 'unavailable' && <StateBlock kind="unavailable" title="Belum terhubung ke backend" detail={message ?? 'Mode demo tidak menyediakan data RFM. Tidak ada fixture pelanggan pada halaman ini.'} />}{loadState === 'error' && <StateBlock kind="error" title="Customer analytics gagal dimuat" detail={message ?? 'Periksa koneksi lalu coba lagi.'} action={<button className="button button-secondary" type="button" onClick={() => setRetry((value) => value + 1)}>Coba lagi</button>} />}
+      {loadState === 'loading' && (
+        <>
+          <div className="rfm-loading-banner shimmer-active" role="status" aria-live="polite">
+            <div className="rfm-loading-shimmer-track">
+              <span className="rfm-loading-shimmer-bar" />
+            </div>
+            <div className="rfm-loading-text">
+              <Sparkles size={15} className="spin-slow" aria-hidden="true" />
+              <span>Memproses profil RFM (Recency, Frequency, Monetary) dari dataset referensi...</span>
+            </div>
+            <span className="shimmer-sweep" />
+          </div>
+          <PageSkeleton variant="customers" />
+        </>
+      )}
+      {loadState === 'unavailable' && <StateBlock kind="unavailable" title="Belum terhubung ke backend" detail={message ?? 'Mode demo tidak menyediakan data RFM. Tidak ada fixture pelanggan pada halaman ini.'} />}
+      {loadState === 'error' && <StateBlock kind="error" title="Customer analytics gagal dimuat" detail={message ?? 'Periksa koneksi lalu coba lagi.'} action={<button className="button button-secondary" type="button" onClick={() => setRetry((value) => value + 1)}>Coba lagi</button>} />}
 
       <section className="customer-kpi-grid reveal reveal-1" aria-label="Customer and segmentation summary">
         <MetricCard label="Eligible Customers" value={suppliedNumber(ready?.summary.eligibleCustomers)} definition="Jumlah pelanggan yang memenuhi kriteria dan dilaporkan oleh sumber data." icon={UsersRound} accent="customer-profile" />
@@ -77,10 +92,7 @@ export function CustomerAnalyticsPage({ service = customerAnalyticsService }: { 
       {loadState === 'success' && ready && ready.customers.length === 0 && <StateBlock kind="empty" title="Belum ada baris pelanggan" detail="Backend menerima permintaan, tetapi belum mengirim data pelanggan. Ini berbeda dari jumlah nol yang dilaporkan." />}
 
       <CustomerAnalyticsCharts snapshot={ready} />
-
-      <section className={`cluster-notice ${ready?.summary.segmentationStatus === 'available' ? 'cluster-notice-available' : ''}`} aria-labelledby="cluster-note-title"><span className="cluster-notice-icon" aria-hidden="true"><Layers3 size={18} /></span><div><h2 id="cluster-note-title">Profil RFM dan cluster adalah hal berbeda</h2><p>Nilai Recency, Frequency, dan Monetary menggambarkan riwayat transaksi. Label cluster hanya ditampilkan jika respons sumber memang menyediakannya; halaman ini tidak menjalankan K-Means.</p>{ready?.summary.segmentationMessage && <p>{ready.summary.segmentationMessage}</p>}</div><Link className="button button-secondary cluster-link" to="/ml-studio">Go to ML Studio <ArrowUpRight size={14} aria-hidden="true" /></Link></section>
-
-      <CustomerDirectory customers={ready?.customers ?? []} currencyCode={ready?.currencyCode} observationDate={ready?.summary.observationDate} analysisPeriod={ready?.summary.analysisPeriod} />
+      <CustomerDirectory customers={ready?.customers ?? []} currencyCode={ready?.currencyCode} observationDate={ready?.summary.observationDate} analysisPeriod={ready?.summary.analysisPeriod} getCustomerHistory={service.getCustomerHistory} />
     </div>
   )
 }

@@ -97,13 +97,11 @@ export function MLStudioPage({ service = mlStudioService }: { service?: MLStudio
   const preprocessingReady = workspace?.preprocessing.status === 'available'
   const experimentReady = loadState === 'success' && featureReady && preprocessingReady
   const displayHistory = useMemo(() => {
-    const items = [...(workspace?.history ?? [])]
-    if (runResult && !items.some((item) => item.id === runResult.id)) items.unshift(runResult)
-    const filtered = items.filter((item) => statusFilter === 'all' || item.status === statusFilter)
+    const filtered = (workspace?.history ?? []).filter((item) => statusFilter === 'all' || item.status === statusFilter)
     return filtered.sort((left, right) => sortBy === 'timestamp'
       ? Date.parse(right.timestamp) - Date.parse(left.timestamp)
       : (right.primaryMetric?.value ?? Number.NEGATIVE_INFINITY) - (left.primaryMetric?.value ?? Number.NEGATIVE_INFINITY))
-  }, [workspace?.history, runResult, statusFilter, sortBy])
+  }, [workspace?.history, statusFilter, sortBy])
   const selectedExperiment = displayHistory.find((item) => item.id === selectedId) ?? null
   const activeExperiment = runResult ?? latestExperiment(workspace?.history ?? [])
   const studioStatus: StudioStatus | null = loadState === 'loading' ? null : blocked ? 'blocked' : loadState === 'unavailable' || loadState === 'error' || runUnavailable ? 'backend-unavailable' : activeExperiment?.status ?? 'not-run'
@@ -130,6 +128,10 @@ export function MLStudioPage({ service = mlStudioService }: { service?: MLStudio
     setSubmitting(true)
     try {
       const result = await service.runExperiment(configuration)
+      setWorkspace((current) => current ? {
+        ...current,
+        history: [result, ...current.history.filter((experiment) => experiment.id !== result.id)],
+      } : current)
       setRunResult(result)
       setSelectedId(result.id)
       setActionMessage('Respons eksperimen diterima dari backend.')
@@ -142,11 +144,27 @@ export function MLStudioPage({ service = mlStudioService }: { service?: MLStudio
   }
 
   return (
-    <div className="ml-studio-page">
+    <div className="ml-studio-page" data-loading={loadState === 'loading'}>
       <header className="ml-page-heading reveal reveal-0">
         <div className="ml-title-copy"><h1>ML Studio</h1><p className="page-description">Konfigurasikan dan jalankan eksperimen K-Means untuk segmentasi pelanggan berbasis RFM.</p></div>
         <div className="ml-heading-badges"><span className="ml-algorithm-badge"><FlaskConical size={15} aria-hidden="true" />K-Means</span></div>
       </header>
+
+      {loadState === 'loading' && (
+        <>
+          <div className="ml-loading-banner shimmer-active" role="status" aria-live="polite">
+            <div className="ml-loading-shimmer-track">
+              <span className="ml-loading-shimmer-bar" />
+            </div>
+            <div className="ml-loading-text">
+              <Sparkles size={15} className="spin-slow" aria-hidden="true" />
+              <span>Memuat lingkungan eksperimen ML Studio & fitur RFM dari backend...</span>
+            </div>
+            <span className="shimmer-sweep" />
+          </div>
+          <PageSkeleton variant="ml" />
+        </>
+      )}
 
       {(loadState === 'unavailable' || runUnavailable) && <NoticeBanner severity="warning" className="ml-connection-banner"><span>{loadState === 'unavailable' ? getUserFacingError(new MLStudioConfigurationError('unavailable')) : 'Backend belum menerima atau menyelesaikan permintaan eksperimen.'}</span></NoticeBanner>}
       {loadState === 'error' && <StateBlock kind="error" title="ML Studio gagal dimuat" detail={message ?? 'Periksa koneksi lalu coba lagi.'} action={<button className="button button-secondary" type="button" onClick={() => setRetry((value) => value + 1)}><RotateCw size={14} aria-hidden="true" />Coba lagi</button>} />}
@@ -175,17 +193,62 @@ export function MLStudioPage({ service = mlStudioService }: { service?: MLStudio
 
           <div className="ml-config-summary"><div className="ml-subsection-heading"><div><h3>Configuration summary</h3><p>Ringkasan berubah mengikuti pilihan konfigurasi.</p></div><ShieldCheck size={16} aria-hidden="true" /></div><div className="ml-summary-grid"><span>Algorithm<strong>K-Means · K = {k}</strong></span><span>Random seed<strong>{seed.trim() || 'Belum valid'}</strong></span><span>Features<strong>Recency, Frequency, Monetary</strong></span><span>Preprocessing<strong>{workspace?.preprocessing.status === 'available' ? `${workspace.preprocessing.name ?? 'Terkonfirmasi'}${workspace.preprocessing.version ? ` · ${workspace.preprocessing.version}` : ''}` : 'Menunggu konfirmasi'}</strong></span><span>Data prerequisite<strong>{readinessText(workspace, loadState)}</strong></span></div></div>
 
-          <div className="ml-run-area"><div><p>Permintaan hanya dapat dikirim jika backend, fitur RFM, dan preprocessing tersedia.</p>{actionMessage && <p className={`ml-action-message ${blocked ? 'is-blocked' : ''}`} role="status" aria-live="polite">{actionMessage}</p>}</div><button className="button button-primary ml-run-button" type="button" onClick={() => void runExperiment()} disabled={submitting}><Play size={15} fill="currentColor" aria-hidden="true" />{submitting ? 'Sending request…' : 'Run K-Means Experiment'}</button></div>
+          <div className="ml-run-area">
+            <div>
+              <p>Permintaan hanya dapat dikirim jika backend, fitur RFM, dan preprocessing tersedia.</p>
+              {submitting && (
+                <div className="ml-loading-banner shimmer-active" style={{ marginTop: '8px', padding: '8px 12px' }} role="status">
+                  <div className="ml-loading-shimmer-track">
+                    <span className="ml-loading-shimmer-bar" />
+                  </div>
+                  <div className="ml-loading-text">
+                    <Sparkles size={14} className="spin-slow" aria-hidden="true" />
+                    <span>Melatih K-Means (K={k}, Seed={seedValue})... Menghitung evaluasi silhouette & klaster.</span>
+                  </div>
+                  <span className="shimmer-sweep" />
+                </div>
+              )}
+              {actionMessage && <p className={`ml-action-message ${blocked ? 'is-blocked' : ''}`} role="status" aria-live="polite">{actionMessage}</p>}
+            </div>
+            <button className="button button-primary ml-run-button" type="button" onClick={() => void runExperiment()} disabled={submitting}>
+              {submitting ? <Sparkles size={15} className="spin-slow" aria-hidden="true" /> : <Play size={15} fill="currentColor" aria-hidden="true" />}
+              {submitting ? 'Training Model…' : 'Run K-Means Experiment'}
+            </button>
+          </div>
         </div>
 
-        <aside className="ml-lifecycle panel" aria-labelledby="ml-lifecycle-title"><div className="panel-heading"><div><h2 id="ml-lifecycle-title">Experiment status</h2></div><span className="ml-panel-icon ml-panel-icon-violet"><Activity size={17} aria-hidden="true" /></span></div><div className="ml-lifecycle-state">{studioStatus ? <StatusPill status={studioStatus} /> : <span className="ml-lifecycle-loading">Memuat status eksperimen</span>}<p>{loadState === 'loading' ? 'Menunggu respons backend sebelum status dapat ditentukan.' : studioStatus === 'backend-unavailable' ? 'Belum ada status eksperimen dari backend.' : studioStatus === 'not-run' ? 'Belum ada eksperimen yang dilaporkan.' : 'Status ini dilaporkan oleh backend.'}</p></div><dl className="ml-lifecycle-details"><div><dt>Configuration</dt><dd>K = {activeExperiment?.k ?? k} · Seed {activeExperiment?.randomSeed ?? (seed.trim() || '—')}</dd></div><div><dt>Started</dt><dd>{formatTimestamp(activeExperiment?.startedAt)}</dd></div><div><dt>Completed</dt><dd>{formatTimestamp(activeExperiment?.completedAt)}</dd></div></dl>{activeExperiment?.status === 'succeeded' && activeExperiment.evaluationAvailable && <Link className="button button-secondary ml-evaluation-link" to={`/model-evaluation?experimentId=${encodeURIComponent(activeExperiment.id)}`}>View evaluation <ArrowUpRight size={14} aria-hidden="true" /></Link>}{!activeExperiment && <p className="ml-evaluation-empty">Hasil evaluasi tersedia setelah backend melaporkan eksperimen berhasil.</p>}</aside>
+        <aside className="ml-lifecycle panel" aria-labelledby="ml-lifecycle-title">
+          <div className="panel-heading"><div><h2 id="ml-lifecycle-title">Experiment status</h2></div><span className="ml-panel-icon ml-panel-icon-violet"><Activity size={17} aria-hidden="true" /></span></div>
+          <div className="ml-lifecycle-state">
+            {submitting ? (
+              <div className="shimmer-active" style={{ display: 'inline-flex', padding: '4px 8px', borderRadius: '6px', background: 'var(--bg-sunken)' }}>
+                <StatusPill status="running" />
+                <span className="shimmer-sweep" />
+              </div>
+            ) : studioStatus ? (
+              <StatusPill status={studioStatus} />
+            ) : (
+              <span className="ml-lifecycle-loading">Memuat status eksperimen</span>
+            )}
+            <p>
+              {submitting
+                ? 'Algoritma K-Means sedang dieksekusi pada seluruh pelanggan di backend...'
+                : loadState === 'loading'
+                ? 'Menunggu respons backend sebelum status dapat ditentukan.'
+                : studioStatus === 'backend-unavailable'
+                ? 'Belum ada status eksperimen dari backend.'
+                : studioStatus === 'not-run'
+                ? 'Belum ada eksperimen yang dilaporkan.'
+                : 'Status ini dilaporkan oleh backend.'}
+            </p>
+          </div>
+          <dl className="ml-lifecycle-details"><div><dt>Configuration</dt><dd>K = {activeExperiment?.k ?? k} · Seed {activeExperiment?.randomSeed ?? (seed.trim() || '—')}</dd></div><div><dt>Started</dt><dd>{formatTimestamp(activeExperiment?.startedAt)}</dd></div><div><dt>Completed</dt><dd>{formatTimestamp(activeExperiment?.completedAt)}</dd></div></dl>{activeExperiment?.status === 'succeeded' && activeExperiment.evaluationAvailable && <Link className="button button-secondary ml-evaluation-link" to={`/?step=evaluation&experimentId=${encodeURIComponent(activeExperiment.id)}`}>View evaluation <ArrowUpRight size={14} aria-hidden="true" /></Link>}{!activeExperiment && <p className="ml-evaluation-empty">Hasil evaluasi tersedia setelah backend melaporkan eksperimen berhasil.</p>}</aside>
       </section>
 
       <section className="ml-history panel reveal reveal-5" aria-labelledby="ml-history-title"><div className="panel-heading ml-history-heading"><div><h2 id="ml-history-title">Experiment History</h2><p className="panel-subtitle">Memilih eksperimen hanya membuka detail; tidak ada pelatihan ulang.</p></div><span className="ml-panel-icon ml-panel-icon-violet"><Clock3 size={17} aria-hidden="true" /></span></div>
-        {loadState === 'loading' && <PageSkeleton variant="ml" />}
         {loadState === 'error' && <StateBlock kind="error" title="Riwayat eksperimen gagal dimuat" detail={message ?? 'Periksa koneksi lalu coba lagi.'} action={<button className="button button-secondary" type="button" onClick={() => setRetry((value) => value + 1)}>Coba lagi</button>} />}
         {loadState === 'success' && workspace?.history.length === 0 && !runResult && <StateBlock kind="empty" title="Belum ada riwayat eksperimen" detail="Daftar akan muncul setelah backend menyediakan eksperimen yang tercatat." />}
-        {loadState === 'success' && (workspace?.history.length || runResult) ? <><div className="ml-history-toolbar"><label>Status<Select aria-label="Filter experiment status" value={statusFilter} onChange={(value) => setStatusFilter(value)}><option value="all">All statuses</option>{(['queued', 'running', 'succeeded', 'failed', 'blocked'] as const).map((value) => <option value={value} key={value}>{statusLabels[value]}</option>)}</Select></label><label>Sort by<Select aria-label="Sort experiment history" value={sortBy} onChange={(value) => setSortBy(value as 'timestamp' | 'metric')}><option value="timestamp">Most recent</option><option value="metric" disabled={!displayHistory.some((item) => item.primaryMetric)}>Primary metric</option></Select></label></div>{displayHistory.length > 0 ? <div className="ml-history-table-wrap"><table className="ml-history-table"><thead><tr><th>Experiment ID</th><th>Timestamp</th><th>K</th><th>Random Seed</th><th>Preprocessing</th><th>Status</th><th>Primary Metric</th><th>Action</th></tr></thead><tbody>{displayHistory.map((experiment) => <tr key={experiment.id} className={selectedId === experiment.id ? 'is-selected' : ''}><td><button className="ml-id-button" type="button" onClick={() => setSelectedId(selectedId === experiment.id ? null : experiment.id)} aria-expanded={selectedId === experiment.id}>{experiment.id}</button></td><td>{formatTimestamp(experiment.timestamp)}</td><td>{experiment.k}</td><td>{experiment.randomSeed}</td><td>{experiment.preprocessingVersion ?? 'Belum dilaporkan'}</td><td><StatusPill status={experiment.status} /></td><td>{experiment.primaryMetric ? `${experiment.primaryMetric.label}: ${experiment.primaryMetric.value}` : 'Belum tersedia'}</td><td>{experiment.status === 'succeeded' && experiment.evaluationAvailable ? <Link className="ml-table-action" to={`/model-evaluation?experimentId=${encodeURIComponent(experiment.id)}`}>Evaluation <ArrowUpRight size={13} aria-hidden="true" /></Link> : <button className="ml-table-action" type="button" onClick={() => setSelectedId(experiment.id)}>View details</button>}</td></tr>)}</tbody></table></div> : <p className="ml-history-no-filter-results">Tidak ada eksperimen untuk filter status ini.</p>}</> : null}
+        {loadState === 'success' && (workspace?.history.length || runResult) ? <><div className="ml-history-toolbar"><label>Status<Select aria-label="Filter experiment status" value={statusFilter} onChange={(value) => setStatusFilter(value)}><option value="all">All statuses</option>{(['queued', 'running', 'succeeded', 'failed', 'blocked'] as const).map((value) => <option value={value} key={value}>{statusLabels[value]}</option>)}</Select></label><label>Sort by<Select aria-label="Sort experiment history" value={sortBy} onChange={(value) => setSortBy(value as 'timestamp' | 'metric')}><option value="timestamp">Most recent</option><option value="metric" disabled={!displayHistory.some((item) => item.primaryMetric)}>Primary metric</option></Select></label></div>{displayHistory.length > 0 ? <div className="ml-history-table-wrap"><table className="ml-history-table"><thead><tr><th>Experiment ID</th><th>Timestamp</th><th>K</th><th>Random Seed</th><th>Preprocessing</th><th>Status</th><th>Primary Metric</th><th>Action</th></tr></thead><tbody>{displayHistory.map((experiment) => <tr key={experiment.id} className={selectedId === experiment.id ? 'is-selected' : ''}><td><button className="ml-id-button" type="button" onClick={() => setSelectedId(selectedId === experiment.id ? null : experiment.id)} aria-expanded={selectedId === experiment.id}>{experiment.id}</button></td><td>{formatTimestamp(experiment.timestamp)}</td><td>{experiment.k}</td><td>{experiment.randomSeed}</td><td>{experiment.preprocessingVersion ?? 'Belum dilaporkan'}</td><td><StatusPill status={experiment.status} /></td><td>{experiment.primaryMetric ? `${experiment.primaryMetric.label}: ${experiment.primaryMetric.value}` : 'Belum tersedia'}</td><td>{experiment.status === 'succeeded' && experiment.evaluationAvailable ? <Link className="ml-table-action" to={`/?step=evaluation&experimentId=${encodeURIComponent(experiment.id)}`}>Evaluation <ArrowUpRight size={13} aria-hidden="true" /></Link> : <button className="ml-table-action" type="button" onClick={() => setSelectedId(experiment.id)}>View details</button>}</td></tr>)}</tbody></table></div> : <p className="ml-history-no-filter-results">Tidak ada eksperimen untuk filter status ini.</p>}</> : null}
         {selectedExperiment && <aside className="ml-experiment-detail" aria-label={`Experiment details ${selectedExperiment.id}`}><div><strong>{selectedExperiment.id}</strong><StatusPill status={selectedExperiment.status} /></div><p>Detail status mengikuti informasi aman yang dilaporkan backend.</p><span>Started: {formatTimestamp(selectedExperiment.startedAt)}</span><span>Completed: {formatTimestamp(selectedExperiment.completedAt)}</span></aside>}
       </section>
       <p className="ml-contract-note"><CircleHelp size={14} aria-hidden="true" /> Endpoint, payload, readiness rules, preprocessing, lifecycle, and evaluation link contract masih perlu dikonfirmasi dengan tim backend.</p>

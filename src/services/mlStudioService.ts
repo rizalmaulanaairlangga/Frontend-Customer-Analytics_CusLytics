@@ -72,7 +72,9 @@ export function parseMLStudioExperiment(value: unknown): MLStudioExperiment {
 }
 
 type JsonGet = (path: string, baseUrl: string, query?: Record<string, string | undefined>, options?: { signal?: AbortSignal }) => Promise<unknown>
-type JsonPost = (path: string, baseUrl: string, body: unknown, options?: { signal?: AbortSignal }) => Promise<unknown>
+type JsonPost = (path: string, baseUrl: string, body: unknown, options?: { signal?: AbortSignal; timeoutMs?: number }) => Promise<unknown>
+
+const EXPERIMENT_RUN_TIMEOUT_MS = 180_000
 
 export function createApiMLStudioService(baseUrl: string, workspacePath: string, runPath: string, getRequest: JsonGet = getJson, postRequest: JsonPost = postJson): MLStudioService {
   function requireConnection(path: string, name: string) {
@@ -87,7 +89,7 @@ export function createApiMLStudioService(baseUrl: string, workspacePath: string,
     },
     async runExperiment(configuration: MLExperimentConfiguration, signal) {
       requireConnection(runPath, 'ML Studio experiment path')
-      return parseMLStudioExperiment(await postRequest(runPath, baseUrl, configuration, signal ? { signal } : undefined))
+      return parseMLStudioExperiment(await postRequest(runPath, baseUrl, configuration, { signal, timeoutMs: EXPERIMENT_RUN_TIMEOUT_MS }))
     },
   }
 }

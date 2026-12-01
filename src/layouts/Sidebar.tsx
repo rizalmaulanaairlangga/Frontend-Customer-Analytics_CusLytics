@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { NavLink } from 'react-router-dom'
-import { BarChart3, ChevronLeft, FileText, FlaskConical, LayoutDashboard, ListChecks, SlidersHorizontal, UsersRound, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, Database, type LucideIcon } from 'lucide-react'
 import { useNavIndicator } from '../hooks/useNavIndicator'
 import { navigationItems } from './navigation'
 
@@ -11,16 +11,7 @@ interface SidebarProps {
   onNavigate: () => void
 }
 
-const navigationIcons: Record<(typeof navigationItems)[number]['icon'], LucideIcon> = {
-  overview: LayoutDashboard,
-  data: SlidersHorizontal,
-  sales: BarChart3,
-  customers: UsersRound,
-  studio: FlaskConical,
-  evaluation: BarChart3,
-  actions: ListChecks,
-  reports: FileText,
-}
+const navigationIcons: Record<(typeof navigationItems)[number]['icon'], LucideIcon> = { data: Database }
 
 function NavigationIcon({ name }: { name: (typeof navigationItems)[number]['icon'] }) {
   const Icon = navigationIcons[name]
@@ -41,7 +32,7 @@ export function Sidebar({ collapsed, mobileOpen, onCollapse, onNavigate }: Sideb
             ? <button className="brand-mark" type="button" aria-label="Buka sidebar" onClick={onCollapse}><img src="/cuslytics-mark.svg" alt="" /></button>
             : <img className="brand-logo-horizontal" src="/cuslytics-logo-horizontal.svg" alt="CusLytics" />}
         </div>
-        <div className="navigation-caption">WORKSPACE</div>
+        <div className="navigation-caption">DATASET</div>
         <div className="sidebar__nav-scroll">
           <nav ref={navRef} className="sidebar__nav primary-navigation" id="primary-navigation" aria-label="Primary navigation">
             <span className="sidebar__indicator" aria-hidden="true" ref={indicatorRef} />
@@ -51,6 +42,7 @@ export function Sidebar({ collapsed, mobileOpen, onCollapse, onNavigate }: Sideb
               </NavLink>
             ))}
           </nav>
+          <p className="sidebar-dataset-note">Only supported dataset</p>
         </div>
         <button className="sidebar-edge-toggle" type="button" aria-expanded={!collapsed} aria-controls="primary-navigation" aria-label={collapsed ? 'Buka sidebar' : 'Tutup sidebar'} title={collapsed ? 'Buka sidebar' : 'Tutup sidebar'} onClick={onCollapse}>
           <ChevronLeft className="collapse-chevron" size={16} aria-hidden="true" />

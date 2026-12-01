@@ -1,6 +1,14 @@
 # CusLytics Frontend
 
-React + Vite + TypeScript dashboard, rooted directly in this `Frontend` directory. Overview Dashboard, Data Status / Quality, Sales & Products, Customer Analytics, ML Studio, Model Evaluation, Action Center, and the Reports builder are implemented.
+React + Vite + TypeScript application, rooted directly in this `Frontend` directory. Data Status / Quality, Sales & Products, Customer Analytics, ML Studio, Model Evaluation, Action Center, and Reports are presented as one guided dataset workflow.
+
+## Guided dataset workflow
+
+The application starts with a horizontal workflow: select a dataset, review data status, inspect sales/products and customer RFM, configure a user-triggered K-Means experiment, review model evaluation and recommendations, then prepare a report preview. The sidebar represents the dataset rather than separate workspaces. Existing section URLs redirect to their corresponding workflow stage.
+
+For the current UI, the file picker accepts only `Year 2009-2010.csv`. File selection is local to the current browser session: it is not uploaded, parsed, or used to calculate results. The frontend has no upload endpoint or agreed upload contract, so backend data and statuses are still reported independently and may be unavailable. No RFM values, model metrics, recommendations, or report exports are fabricated.
+
+**SRS note:** The proposed SRS currently specifies a configured UCI Online Retail II reference dataset without user uploads (FR-001) and excludes arbitrary user-uploaded retail datasets (FR-020). The exact-filename upload control is a deliberate narrow UI deviation requested for this version; reconcile it with the SRS team before treating the revised SRS as final.
 
 ## Run locally
 

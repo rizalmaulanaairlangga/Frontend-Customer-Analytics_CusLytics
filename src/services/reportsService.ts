@@ -24,8 +24,49 @@ export class ReportExportUnavailableError extends Error {
   }
 }
 
-export const reportsExportService: ReportsExportService = {
-  async exportReport() {
-    throw new ReportExportUnavailableError()
-  },
+export function createApiReportsExportService(baseUrl?: string): ReportsExportService {
+  return {
+    async exportReport(request: ReportExportRequest, signal?: AbortSignal): Promise<ReportExportResult> {
+      if (!baseUrl || !baseUrl.trim()) {
+        throw new ReportExportUnavailableError('Ekspor hasil analitik belum tersedia karena backend belum terhubung.')
+      }
+
+      try {
+        const url = `${baseUrl.replace(/\/+$/, '')}/api/v1/reports/export`
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: {
+            Accept: '*/*',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(request),
+          signal,
+        })
+
+        if (!response.ok) {
+          throw new ReportExportUnavailableError(`Gagal mengekspor laporan: server merespons dengan status ${response.status}.`)
+        }
+
+        const blob = await response.blob()
+        const disposition = response.headers.get('Content-Disposition')
+        let filename = `${request.reportType}.${request.format}`
+        if (disposition) {
+          const match = disposition.match(/filename=["']?([^"';]+)["']?/)
+          if (match && match[1]) {
+            filename = match[1]
+          }
+        }
+
+        return { blob, filename }
+      } catch (error) {
+        if (error instanceof ReportExportUnavailableError) throw error
+        throw new ReportExportUnavailableError(`Ekspor hasil analitik belum tersedia karena backend belum terhubung (${error instanceof Error ? error.message : 'Koneksi gagal'}).`)
+      }
+    },
+  }
 }
+
+const env = import.meta.env
+export const reportsExportService: ReportsExportService = createApiReportsExportService(
+  env.VITE_API_BASE_URL ?? ''
+)

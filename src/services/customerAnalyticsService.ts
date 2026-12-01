@@ -25,6 +25,11 @@ function isHistory(value: unknown): value is CustomerHistoryPoint[] {
     (item.uniqueInvoices === undefined || item.uniqueInvoices === null || (Number.isInteger(item.uniqueInvoices) && (item.uniqueInvoices as number) >= 0)))
 }
 
+export function parseCustomerHistory(value: unknown): CustomerHistoryPoint[] {
+  if (!isHistory(value)) throw new Error('The customer history response is missing required fields. Confirm the backend contract.')
+  return value
+}
+
 function isCustomer(value: unknown): value is CustomerRfmRecord {
   return isRecord(value) && typeof value.customerId === 'string' &&
     isOptionalFinite(value.monetary) && ['recency', 'frequency'].every((metric) => value[metric] === undefined || value[metric] === null || (Number.isInteger(value[metric]) && (value[metric] as number) >= 0)) &&
@@ -65,6 +70,12 @@ export function createApiCustomerAnalyticsService(baseUrl: string, resourcePath:
       if (!baseUrl.trim()) throw new CustomerAnalyticsConfigurationError('Set VITE_API_BASE_URL before connecting to customer analytics.')
       const result = parseCustomerAnalyticsSnapshot(await request(resourcePath, baseUrl, {}, { signal }))
       return { ...result, source: 'api' }
+    },
+    async getCustomerHistory(customerId, signal) {
+      if (!resourcePath.trim()) throw new CustomerAnalyticsConfigurationError('Customer analytics path is not configured. Confirm the backend contract and set VITE_CUSTOMER_ANALYTICS_RESOURCE_PATH.')
+      if (!baseUrl.trim()) throw new CustomerAnalyticsConfigurationError('Set VITE_API_BASE_URL before connecting to customer analytics.')
+      const path = `${resourcePath.replace(/\/+$/, '')}/${encodeURIComponent(customerId)}/history`
+      return parseCustomerHistory(await request(path, baseUrl, {}, { signal }))
     },
   }
 }

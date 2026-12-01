@@ -36,6 +36,15 @@ describe('CustomerDirectory', () => {
     expect(document.activeElement).toBe(row)
   })
 
+  it('loads customer transaction history when opening the detail drawer', async () => {
+    const getCustomerHistory = vi.fn().mockResolvedValue([{ period: '2026-01', label: 'Jan 2026', uniqueInvoices: 2 }])
+    render(<CustomerDirectory customers={customers.slice(0, 1)} getCustomerHistory={getCustomerHistory} />)
+    fireEvent.click(screen.getByRole('button', { name: 'View customer C-01 details' }))
+    expect(await screen.findByText('Jan 2026')).toBeTruthy()
+    expect(screen.getByText('2 faktur')).toBeTruthy()
+    expect(getCustomerHistory).toHaveBeenCalledWith('C-01', expect.any(AbortSignal))
+  })
+
   it('shows a query empty state without converting unavailable metrics to zero', () => {
     render(<CustomerDirectory customers={[]} onSelect={() => undefined} />)
     expect(screen.getByText(/Customer records are not available/i)).toBeTruthy()

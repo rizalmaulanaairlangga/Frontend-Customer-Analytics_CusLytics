@@ -1,5 +1,10 @@
 .page-skeleton { display: grid; min-width: 0; gap: var(--space-4); padding-block: var(--space-4); }
-.customer-analytics-page[data-loading="true"] > :not(header):not(.page-skeleton), .action-center-page[data-loading="true"] > :not(header):not(.page-skeleton), .data-quality-page[data-loading="true"] > :not(header):not(.connection-banner):not(.page-skeleton) { display: none; }
+.customer-analytics-page[data-loading="true"] > :not(header):not(.page-skeleton):not(.rfm-loading-banner),
+.action-center-page[data-loading="true"] > :not(header):not(.page-skeleton),
+.data-quality-page[data-loading="true"] > :not(header):not(.connection-banner):not(.page-skeleton),
+.ml-studio-page[data-loading="true"] > :not(header):not(.page-skeleton):not(.ml-loading-banner) {
+  display: none;
+}
 .page-skeleton-kpis, .page-skeleton-columns, .page-skeleton-rfm, .page-skeleton-insights, .page-skeleton-filters, .page-skeleton-reports { display: grid; min-width: 0; gap: var(--space-4); }
 .page-skeleton-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .page-skeleton-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -19,4 +24,81 @@
 .page-skeleton-bar-row { display: grid; grid-template-columns: minmax(60px, 1fr) 2fr minmax(38px, auto); align-items: center; gap: 10px; }
 .ps-label { width: 82%; height: 12px; }.ps-bar { width: 100%; height: 8px; border-radius: var(--radius-pill); }.ps-value { width: 38px; height: 12px; }
 .ps-table { display: grid; gap: 7px; }.ps-table-head { width: 100%; height: 24px; }.ps-table-row { width: 100%; height: 30px; }
+.page-skeleton-customers { gap: 18px; padding-block: 0; }
+.ps-customer-icon { width: 12px; height: 12px; min-height: 12px; border-radius: 50%; }
+.ps-customer-kpi-label { width: 54%; height: 12px; }
+.ps-customer-info { width: 20px; height: 20px; min-height: 20px; margin-left: auto; border-radius: 50%; }
+.ps-customer-kpi-value { width: 48%; height: 27px; min-height: 27px; margin-top: 13px; }
+.ps-customer-definition-label { width: 28%; height: 12px; }
+.ps-customer-definition-copy { display: grid; gap: 6px; margin-block: 8px 6px; }
+.ps-customer-definition-copy .skeleton-block:first-child { width: 94%; }
+.ps-customer-definition-copy .skeleton-block:last-child { width: 72%; }
+.ps-customer-definition-note { width: 82%; height: 11px; }
+.ps-customer-explorer-title { width: 170px; height: 22px; }
+.ps-customer-explorer-subtitle { width: 58%; height: 12px; margin-top: 5px; }
+.ps-customer-chart-title { width: 36%; height: 18px; }
+.ps-customer-chart-control { width: 125px; height: 40px; }
+.ps-customer-chart-subtitle { width: 72%; height: 12px; margin-top: 8px; }
+.ps-customer-chart-plot { width: 100%; height: 100%; }
+.ps-customer-cluster-icon { width: 34px; height: 34px; min-height: 34px; border-radius: 9px; }
+.ps-customer-cluster-copy { display: grid; gap: 6px; }
+.ps-customer-cluster-copy .skeleton-block:first-child { width: 44%; height: 13px; }
+.ps-customer-cluster-copy .skeleton-block:last-child { width: 88%; height: 12px; }
+.ps-customer-cluster-link { width: 150px; height: 34px; }
+.ps-customer-directory-title { width: 180px; height: 19px; }
+.ps-customer-directory-action { width: 110px; height: 31px; }
+.ps-customer-directory-subtitle { width: 42%; height: 12px; margin-top: 7px; }
+.ps-customer-search { min-width: 180px; min-height: 36px; flex: 1 1 auto; }
+.ps-customer-filter { width: 158px; height: 40px; }
+.ps-customer-page-size { width: 88px; height: 40px; }
+.ps-customer-table-heading { width: 76%; height: 12px; }
+.ps-customer-table-cell { width: 78%; height: 12px; }
+.customer-table tbody tr:first-child td:first-child .ps-customer-table-cell { width: 52%; }
+.ps-customer-footer-copy { width: 205px; height: 12px; }
+.ps-customer-footer-controls { width: 285px; height: 31px; }
+
+/* Dedicated Shimmering Loaders for Intensive Compute Operations */
+.rfm-loading-banner, .ml-loading-banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+  margin-block: var(--space-2);
+  position: relative;
+  overflow: hidden;
+}
+.rfm-loading-shimmer-track, .ml-loading-shimmer-track {
+  width: 100%;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-sunken);
+  overflow: hidden;
+  position: relative;
+}
+.rfm-loading-shimmer-bar, .ml-loading-shimmer-bar {
+  display: block;
+  width: 45%;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  animation: shimmer-track-move 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes shimmer-track-move {
+  0% { transform: translateX(-100%); }
+  50% { width: 65%; }
+  100% { transform: translateX(250%); width: 45%; }
+}
+.rfm-loading-text, .ml-loading-text {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+}
+
 @media (max-width: 760px) { .page-skeleton-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .page-skeleton-columns, .page-skeleton-rfm, .page-skeleton-insights, .page-skeleton-reports { grid-template-columns: 1fr; } .page-skeleton-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

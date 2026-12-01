@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Search, RotateCcw } from 'lucide-react'
-import type { CustomerRfmRecord, RfmMetric } from '../../types/customerAnalytics'
+import type { CustomerHistoryPoint, CustomerRfmRecord, RfmMetric } from '../../types/customerAnalytics'
 import { CustomerDetailDrawer } from './CustomerDetailDrawer'
 import { formatCurrency, formatNumber } from '../../utils/format'
 import { Select } from '../ui/Select'
@@ -16,7 +16,7 @@ function number(value: number | null, currencyCode?: string, currency = false): 
   }
 }
 
-export function CustomerDirectory({ customers, currencyCode, observationDate, analysisPeriod, onSelect }: { customers: CustomerRfmRecord[]; currencyCode?: string; observationDate?: string; analysisPeriod?: { start: string; end: string }; onSelect?: (customer: CustomerRfmRecord) => void }) {
+export function CustomerDirectory({ customers, currencyCode, observationDate, analysisPeriod, onSelect, getCustomerHistory }: { customers: CustomerRfmRecord[]; currencyCode?: string; observationDate?: string; analysisPeriod?: { start: string; end: string }; onSelect?: (customer: CustomerRfmRecord) => void; getCustomerHistory?: (customerId: string, signal?: AbortSignal) => Promise<CustomerHistoryPoint[]> }) {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<SortKey>('customerId')
   const [pageSize, setPageSize] = useState(10)
@@ -61,7 +61,7 @@ export function CustomerDirectory({ customers, currencyCode, observationDate, an
         </table>
       </div>
       {filtered.length > 0 && <div className="customer-table-footer"><span aria-live="polite">Showing {start} to {end} of {filtered.length} customers</span><div className="pagination-controls"><button className="button button-secondary" type="button" disabled={currentPage <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous page</button><span>Page {currentPage} of {pageCount}</span><button className="button button-secondary" type="button" disabled={currentPage >= pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}>Next page</button></div></div>}
-      {selected && <CustomerDetailDrawer customer={selected} currencyCode={currencyCode} observationDate={observationDate} analysisPeriod={analysisPeriod} onClose={() => setSelected(null)} />}
+      {selected && <CustomerDetailDrawer customer={selected} currencyCode={currencyCode} observationDate={observationDate} analysisPeriod={analysisPeriod} getCustomerHistory={getCustomerHistory} onClose={() => setSelected(null)} />}
     </section>
   )
 }

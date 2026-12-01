@@ -5,63 +5,49 @@ import { describe, expect, it } from 'vitest'
 import { App } from './App'
 
 describe('application routes', () => {
-  it('provides the requested navigation and labels unimplemented modules', async () => {
+  it('starts on the dataset step and shows the supported dataset in the sidebar', async () => {
     render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>)
-    await screen.findByRole('heading', { name: 'Overview Dashboard' }, { timeout: 5000 })
 
-    for (const label of ['Overview Dashboard', 'Data Status / Quality', 'Sales & Products', 'Customer Analytics', 'ML Studio', 'Model Evaluation', 'Action Center', 'Reports']) {
-      expect(screen.getAllByRole('link', { name: new RegExp(label, 'i') }).length).toBeGreaterThan(0)
-    }
-    fireEvent.click(screen.getAllByRole('link', { name: /Customer Analytics/i })[0])
-    expect(await screen.findByRole('heading', { name: 'Customer Analytics' })).toBeTruthy()
-    expect(await screen.findByText(/Belum terhubung ke backend/i)).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Choose your dataset' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Year 2009-2010.csv' })).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: 'Dataset analysis steps' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /Model Evaluation/i })).toBeNull()
   })
 
-  it('supports keyboard-visible mobile navigation controls', async () => {
-    render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>)
+  it('redirects legacy section routes into their workflow stage without skipping dataset selection', async () => {
+    render(<MemoryRouter initialEntries={['/model-evaluation?experimentId=exp-1']}><App /></MemoryRouter>)
 
-    expect(screen.getByRole('button', { name: 'Open navigation' }).getAttribute('aria-expanded')).toBe('false')
+    expect(await screen.findByRole('heading', { name: 'Choose the dataset first' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Step 6: Evaluation' }).getAttribute('aria-current')).toBe('step')
+    expect(screen.queryByRole('heading', { name: /Model Evaluation/i })).toBeNull()
+  })
+
+  it('keeps the mobile navigation drawer keyboard-dismissible', async () => {
+    render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>)
+    await screen.findByRole('heading', { name: 'Choose your dataset' })
+
     fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
-    expect(screen.getByRole('button', { name: 'Close menu' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Navigation drawer' })).toBeTruthy()
     fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'Navigation drawer' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Open navigation' }).getAttribute('aria-expanded')).toBe('false')
-    expect(await screen.findByRole('heading', { name: 'Overview Dashboard' })).toBeTruthy()
   })
 
-  it('keeps the drawer close action inside the open drawer', async () => {
+  it('closes the mobile drawer from its scrim', async () => {
     render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>)
-    await screen.findByRole('heading', { name: 'Overview Dashboard' })
+    await screen.findByRole('heading', { name: 'Choose your dataset' })
     fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
 
-    expect(screen.getByRole('button', { name: 'Close menu' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Close navigation' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Close menu' }))
-    expect(screen.getByRole('button', { name: 'Open navigation' }).getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss navigation drawer' }))
+    expect(screen.queryByRole('dialog', { name: 'Navigation drawer' })).toBeNull()
   })
 
-  it('opens Data Status / Quality and changes the shared theme without reloading', async () => {
-    render(<MemoryRouter initialEntries={['/data-quality']}><App /></MemoryRouter>)
-
-    expect(await screen.findByRole('heading', { name: 'Data Status / Quality' })).toBeTruthy()
-    expect((await screen.findAllByText('Belum terhubung')).length).toBeGreaterThan(0)
-    expect(screen.queryByText('Demo Data')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to dark mode' }))
-    expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(screen.getByRole('heading', { name: 'Data Status / Quality' })).toBeTruthy()
-  })
-
-  it('opens Sales & Products from the existing navigation', async () => {
+  it('keeps the shared theme control available on the workflow', async () => {
     render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>)
-    fireEvent.click(screen.getByRole('link', { name: /Sales & Products/i }))
-    expect(await screen.findByRole('heading', { name: 'Sales & Products' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Sales & Products' })).toBeTruthy()
-  })
+    await screen.findByRole('heading', { name: 'Choose your dataset' })
 
-  it('opens ML Studio and reports that experiments are unavailable without backend metadata', async () => {
-    render(<MemoryRouter initialEntries={['/ml-studio']}><App /></MemoryRouter>)
-    expect(await screen.findByRole('heading', { name: 'ML Studio' })).toBeTruthy()
-    expect(await screen.findAllByText('Belum terhubung ke backend')).toHaveLength(1)
-    expect(screen.getByRole('button', { name: 'Run K-Means Experiment' })).toBeTruthy()
-    expect(screen.getAllByText('Belum tersedia').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: /mode gelap/i }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(screen.getByRole('heading', { name: 'Choose your dataset' })).toBeTruthy()
   })
 })

@@ -58,6 +58,21 @@ describe('ML Studio page', () => {
     expect(screen.getAllByText('exp-21').length).toBeGreaterThan(0)
   })
 
+  it('adds a completed run to the experiment history immediately', async () => {
+    const olderExperiment = { id: 'exp-20', timestamp: '2026-10-24T08:00:00Z', k: 2, randomSeed: 42, status: 'succeeded' as const, evaluationAvailable: true }
+    const service: MLStudioService = {
+      getWorkspace: vi.fn().mockResolvedValue({ rfm: { status: 'available', features: { recency: { status: 'available' }, frequency: { status: 'available' }, monetary: { status: 'available' } } }, preprocessing: { status: 'available' }, history: [olderExperiment] }),
+      runExperiment: vi.fn().mockResolvedValue({ id: 'exp-21', timestamp: '2026-12-01T08:00:00Z', k: 3, randomSeed: 42, status: 'succeeded', evaluationAvailable: true }),
+    }
+    renderPage(service)
+    await screen.findAllByText('Data RFM tersedia')
+    fireEvent.click(screen.getByRole('button', { name: 'Run K-Means Experiment' }))
+
+    const latestRow = await screen.findByRole('button', { name: 'exp-21' })
+    expect(latestRow).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'exp-20' })).toBeTruthy()
+  })
+
   it('opens the related history row from an experiment query link without running it again', async () => {
     const experiment = { id: 'exp-21', timestamp: '2026-10-24T08:00:00Z', k: 3, randomSeed: 42, status: 'succeeded' as const, evaluationAvailable: true }
     const runExperiment = vi.fn()

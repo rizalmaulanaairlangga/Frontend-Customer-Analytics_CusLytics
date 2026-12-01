@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createApiCustomerAnalyticsService, createCustomerAnalyticsService, CustomerAnalyticsConfigurationError, parseCustomerAnalyticsSnapshot } from './customerAnalyticsService'
+import { createApiCustomerAnalyticsService, createCustomerAnalyticsService, CustomerAnalyticsConfigurationError, parseCustomerAnalyticsSnapshot, parseCustomerHistory } from './customerAnalyticsService'
 
 const snapshot = {
   summary: { eligibleCustomers: 3, customersWithRfmProfiles: 2, observationDate: '2026-08-01', analysisPeriod: { start: '2026-01-01', end: '2026-07-31' }, segmentationStatus: 'unavailable' },
@@ -38,6 +38,15 @@ describe('customer analytics service', () => {
     const service = createApiCustomerAnalyticsService('https://api.example.test', '/agreed/customer-rfm', request)
     await expect(service.getSnapshot()).resolves.toMatchObject({ source: 'api', customers: [{ customerId: '0007-A' }] })
     expect(request).toHaveBeenCalledWith('/agreed/customer-rfm', 'https://api.example.test', {}, { signal: undefined })
+  })
+
+  it('fetches and validates monthly history for the selected customer', async () => {
+    const history = [{ period: '2026-01', label: 'Jan 2026', transactionValue: 45.5, uniqueInvoices: 2 }]
+    const request = vi.fn().mockResolvedValue(history)
+    const service = createApiCustomerAnalyticsService('https://api.example.test', '/agreed/customer-rfm/', request)
+    await expect(service.getCustomerHistory?.('C/7-A')).resolves.toEqual(history)
+    expect(request).toHaveBeenCalledWith('/agreed/customer-rfm/C%2F7-A/history', 'https://api.example.test', {}, { signal: undefined })
+    expect(() => parseCustomerHistory([{ period: '2026-01', label: 'Jan 2026', uniqueInvoices: -1 }])).toThrow(/customer history response/i)
   })
 
   it('preserves request errors for the page to report', async () => {

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
 import { CustomerAnalyticsCharts } from './CustomerAnalyticsCharts'
 import type { CustomerAnalyticsSnapshot } from '../../types/customerAnalytics'
 
@@ -11,22 +12,61 @@ const snapshot: CustomerAnalyticsSnapshot = {
 }
 
 describe('CustomerAnalyticsCharts', () => {
-  it('switches the distribution metric and keeps scatter axes distinct', () => {
-    render(<CustomerAnalyticsCharts snapshot={snapshot} />)
-    fireEvent.change(screen.getByLabelText('Distribution metric'), { target: { value: 'frequency' } })
-    expect((screen.getByLabelText('Distribution metric') as HTMLSelectElement).value).toBe('frequency')
-    expect(screen.getByText(/Frequency distribution unavailable/i)).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Scatter X axis'), { target: { value: 'monetary' } })
-    expect((screen.getByLabelText('Scatter X axis') as HTMLSelectElement).value).toBe('monetary')
-    expect((screen.getByLabelText('Scatter Y axis') as HTMLSelectElement).value).toBe('recency')
+  it('applies selected RFM axes only after starting the comparison', async () => {
+    const user = userEvent.setup()
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView
+    HTMLElement.prototype.scrollIntoView = vi.fn()
+    try {
+      render(<CustomerAnalyticsCharts snapshot={snapshot} />)
+      await user.click(screen.getByRole('combobox', { name: 'Scatter X axis' }))
+      await user.click(screen.getByRole('option', { name: 'Frequency' }))
+
+      expect(screen.getByRole('img', { name: 'Recency compared with Monetary for each customer' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Mulai perbandingan sumbu RFM' }).hasAttribute('disabled')).toBe(false)
+
+      await user.click(screen.getByRole('button', { name: 'Mulai perbandingan sumbu RFM' }))
+      expect(screen.getByRole('img', { name: 'Frequency compared with Monetary for each customer' })).toBeTruthy()
+    } finally {
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView
+    }
   })
 
-  it('shows definitions and source-provided distribution bins without inventing chart data', () => {
-    render(<CustomerAnalyticsCharts snapshot={{ ...snapshot, customers: [], distributions: { ...snapshot.distributions, frequency: [{ label: '1–2 invoices', count: 4 }] } }} />)
-    expect(screen.getByText(/Monetary bukan laba atau profit/i)).toBeTruthy()
-    expect(screen.getByText('0–30 days: 2 observations')).toBeTruthy()
-    expect(screen.getByText(/Customer points are not available/i)).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Distribution metric'), { target: { value: 'frequency' } })
-    expect(screen.getByText('1–2 invoices: 4 observations')).toBeTruthy()
+  it('applies the distribution metric only after starting its comparison', async () => {
+    const user = userEvent.setup()
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView
+    HTMLElement.prototype.scrollIntoView = vi.fn()
+    try {
+      render(<CustomerAnalyticsCharts snapshot={snapshot} />)
+      await user.click(screen.getByRole('combobox', { name: 'Distribution metric' }))
+      await user.click(screen.getByRole('option', { name: 'Frequency' }))
+
+      expect(screen.getByRole('img', { name: 'Recency distribution, count of observations' })).toBeTruthy()
+      expect(screen.queryByText(/Frequency distribution unavailable/i)).toBeNull()
+      await user.click(screen.getByRole('button', { name: 'Mulai perbandingan distribusi RFM' }))
+
+      expect(screen.getByText(/Frequency distribution unavailable/i)).toBeTruthy()
+      expect(screen.getByRole('img', { name: 'Recency compared with Monetary for each customer' })).toBeTruthy()
+    } finally {
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView
+    }
+  })
+
+  it('shows definitions and source-provided bins after applying the selected distribution', async () => {
+    const user = userEvent.setup()
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView
+    HTMLElement.prototype.scrollIntoView = vi.fn()
+    try {
+      render(<CustomerAnalyticsCharts snapshot={{ ...snapshot, customers: [], distributions: { ...snapshot.distributions, frequency: [{ label: '1–2 invoices', count: 4 }] } }} />)
+      expect(screen.getByText(/Monetary bukan laba atau profit/i)).toBeTruthy()
+      expect(screen.getByText('0–30 days: 2 observations')).toBeTruthy()
+      expect(screen.getByText(/Customer points are not available/i)).toBeTruthy()
+      await user.click(screen.getByRole('combobox', { name: 'Distribution metric' }))
+      await user.click(screen.getByRole('option', { name: 'Frequency' }))
+      expect(screen.queryByText('1–2 invoices: 4 observations')).toBeNull()
+      await user.click(screen.getByRole('button', { name: 'Mulai perbandingan distribusi RFM' }))
+      expect(screen.getByText('1–2 invoices: 4 observations')).toBeTruthy()
+    } finally {
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView
+    }
   })
 })

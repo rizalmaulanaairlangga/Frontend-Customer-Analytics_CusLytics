@@ -23,6 +23,6 @@ describe('ML Studio service', () => {
     const request = vi.fn().mockResolvedValue({ id: 'exp-8', timestamp: '2026-10-24T09:00:00Z', k: 4, randomSeed: 73, status: 'queued' })
     const service = createApiMLStudioService('https://api.example.test', '/studio', '/experiments/run', undefined, request)
     await expect(service.runExperiment({ k: 4, randomSeed: 73 })).resolves.toMatchObject({ id: 'exp-8', status: 'queued' })
-    expect(request).toHaveBeenCalledWith('/experiments/run', 'https://api.example.test', { k: 4, randomSeed: 73 }, undefined)
+    expect(request).toHaveBeenCalledWith('/experiments/run', 'https://api.example.test', { k: 4, randomSeed: 73 }, { signal: undefined, timeoutMs: 180000 })
   })
 })

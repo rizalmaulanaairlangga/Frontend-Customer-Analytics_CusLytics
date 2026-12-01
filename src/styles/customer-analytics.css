@@ -50,9 +50,15 @@
 .customer-chart-panel .ui-select-trigger { min-height: 40px; }
 .customer-chart { width: 100%; height: 244px; margin-top: 10px; }
 .customer-chart-empty { display: grid; min-height: 244px; place-items: center; margin: 0; padding: 18px; color: var(--text-muted); background: var(--surface-muted); border: 1px dashed var(--border-strong); border-radius: 8px; font-size: 12px; line-height: 1.5; text-align: center; }
+.customer-distribution-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 9px; margin-top: 13px; }
+.customer-distribution-controls .compact-select { display: grid; gap: 4px; color: var(--text-muted); font-size: 12px; }
+.customer-distribution-controls .ui-select-trigger { width: 135px; min-height: 40px; }
+.customer-distribution-controls .button { min-height: 40px; }
 .customer-axis-controls { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
 .customer-axis-controls .compact-select { display: grid; gap: 4px; color: var(--text-muted); font-size: 12px; }
 .customer-axis-controls .ui-select-trigger { width: 135px; }
+.customer-axis-controls .button { align-self: flex-end; min-height: 40px; }
+.customer-chart-progress { margin: 9px 0 0; color: var(--text-muted); font-size: 12px; }
 .customer-chart-panel .recharts-cartesian-axis-tick-value { fill: var(--text-muted); }
 .cluster-notice { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 13px; padding: 15px 16px; border: 1px solid color-mix(in srgb, var(--customer-cluster) 34%, var(--border)); border-radius: var(--radius-md); background: color-mix(in srgb, var(--customer-cluster) 6%, var(--surface)); }
 .cluster-notice-icon { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 9px; color: var(--customer-cluster); background: color-mix(in srgb, var(--customer-cluster) 14%, var(--surface)); }
