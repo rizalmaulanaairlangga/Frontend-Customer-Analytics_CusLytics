@@ -55,6 +55,13 @@
   --info-soft: #E4EEF8;
   --info-fg: #20558E;
 
+  /* Table headers: light theme keeps the current sunken band. */
+  --table-header-bg: var(--surface-muted);
+  --table-header-fg: var(--text-muted);
+  --table-header-fg-muted: var(--text-muted);
+  --table-row-stripe: color-mix(in srgb, var(--text) 4%, transparent);
+  --table-row-hover: color-mix(in srgb, var(--primary) 11%, transparent);
+
   /* Data series */
   --series-1: var(--teal);
   --series-2: var(--indigo);
@@ -228,6 +235,13 @@
   --series-10: #C9A272;
   --chart-grid: var(--border);
   --chart-cursor: var(--border-strong);
+
+  /* Dark theme flips table headers to a light band so they stay visible. */
+  --table-header-bg: #DCE4E2;
+  --table-header-fg: #131F1E;
+  --table-header-fg-muted: #465856;
+  --table-row-stripe: color-mix(in srgb, var(--text) 5%, transparent);
+  --table-row-hover: color-mix(in srgb, var(--primary) 20%, transparent);
 
   --sidebar-bg: #0A0F10;
   --sidebar-hover-bg: #243234;

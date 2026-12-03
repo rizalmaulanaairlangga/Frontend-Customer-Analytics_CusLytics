@@ -10,6 +10,7 @@ import { formatNumber } from '../utils/format'
 import { StateBlock } from '../components/StateBlock'
 import { Select } from '../components/ui/Select'
 import { PageSkeleton } from '../components/PageSkeleton'
+import { CountUp } from '../components/ui/CountUp'
 
 type LoadState = 'loading' | 'success' | 'unavailable' | 'error'
 const axisOptions: { value: ScatterAxis; label: string }[] = [{ value: 'recency', label: 'Recency' }, { value: 'frequency', label: 'Frequency' }, { value: 'monetary', label: 'Monetary' }]
@@ -20,6 +21,10 @@ function formatDate(value: string) {
   return Number.isNaN(parsed.getTime()) ? value : new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(parsed)
 }
 function number(value?: number | null, digits = 2) { return value == null ? '—' : formatNumber(value, { maximumFractionDigits: digits }) }
+function AnimatedNumber({ value, digits = 2 }: { value?: number | null; digits?: number }) {
+  if (value == null || !Number.isFinite(value)) return <>{number(value, digits)}</>
+  return <CountUp value={value} format={(current) => formatNumber(current, { maximumFractionDigits: digits })} />
+}
 function configError(error: unknown) { return error instanceof Error && /not configured|VITE_|resource path/i.test(error.message) }
 function profileObservations(snapshot: ModelEvaluationSnapshot): string[] {
   const clusters = snapshot.clusters.filter((cluster) => cluster.profile)
@@ -147,14 +152,14 @@ export function ModelEvaluationPage({ service = modelEvaluationService }: { serv
         <section className="panel evaluation-experiment-card">
           <div className="evaluation-section-title"><div><h2>Experiment summary</h2></div><span className="evaluation-run-status">Succeeded</span></div>
           <dl className="evaluation-metadata">
-            <div><dt>Experiment ID</dt><dd>{displaySnapshot.experiment.id}</dd></div><div><dt>Timestamp</dt><dd>{formatDate(displaySnapshot.experiment.timestamp)}</dd></div><div><dt>K</dt><dd>{displaySnapshot.experiment.k}</dd></div><div><dt>Random seed</dt><dd>{number(displaySnapshot.experiment.randomSeed, 0)}</dd></div><div><dt>Preprocessing version</dt><dd>{displaySnapshot.experiment.preprocessingVersion || 'Not reported'}</dd></div><div><dt>Customers evaluated</dt><dd>{number(displaySnapshot.experiment.customersEvaluated, 0)}</dd></div>
+            <div><dt>Experiment ID</dt><dd>{displaySnapshot.experiment.id}</dd></div><div><dt>Timestamp</dt><dd>{formatDate(displaySnapshot.experiment.timestamp)}</dd></div><div><dt>K</dt><dd><AnimatedNumber value={displaySnapshot.experiment.k} /></dd></div><div><dt>Random seed</dt><dd><AnimatedNumber value={displaySnapshot.experiment.randomSeed} digits={0} /></dd></div><div><dt>Preprocessing version</dt><dd>{displaySnapshot.experiment.preprocessingVersion || 'Not reported'}</dd></div><div><dt>Customers evaluated</dt><dd><AnimatedNumber value={displaySnapshot.experiment.customersEvaluated} digits={0} /></dd></div>
           </dl>
         </section>
         <section className="evaluation-metric-grid" aria-label="Evaluation metrics">
-          <article className="panel evaluation-metric"><div className="evaluation-metric-label">Inertia <span title="Inertia is the sum of squared distances from observations to their cluster centers in the reported feature space. It usually falls as K increases; do not use it alone to choose K."><Info size={14}/></span></div><strong>{number(displaySnapshot.metrics.inertia)}</strong><p>Sum of squared distances to cluster centers. It usually decreases as K increases and should not determine K alone.</p></article>
-          <article className="panel evaluation-metric"><div className="evaluation-metric-label">Silhouette <span title="Silhouette helps assess how well each observation fits its own cluster compared with other clusters. Only a backend-validated score is shown."><Info size={14}/></span></div><strong>{displaySnapshot.metrics.silhouette?.status === 'valid' ? number(displaySnapshot.metrics.silhouette.value) : 'Unavailable'}</strong><p>{displaySnapshot.metrics.silhouette?.status === 'valid' ? 'Assesses fit with the assigned cluster compared with other clusters.' : displaySnapshot.metrics.silhouette?.reason || (displaySnapshot.metrics.silhouette?.status === 'invalid' ? 'The backend marked this score invalid.' : 'A valid score was not supplied.')}</p></article>
-          <article className="panel evaluation-metric"><div className="evaluation-metric-label">Clusters</div><strong>{number(displaySnapshot.experiment.clusterCount, 0)}</strong><p>Reported for this completed run.</p></article>
-          <article className="panel evaluation-metric"><div className="evaluation-metric-label">Customers evaluated</div><strong>{number(displaySnapshot.experiment.customersEvaluated, 0)}</strong><p>Must match the supplied cluster population.</p></article>
+          <article className="panel evaluation-metric"><div className="evaluation-metric-label">Inertia <span title="Inertia is the sum of squared distances from observations to their cluster centers in the reported feature space. It usually falls as K increases; do not use it alone to choose K."><Info size={14}/></span></div><strong><AnimatedNumber value={displaySnapshot.metrics.inertia} /></strong><p>Sum of squared distances to cluster centers. It usually decreases as K increases and should not determine K alone.</p></article>
+          <article className="panel evaluation-metric"><div className="evaluation-metric-label">Silhouette <span title="Silhouette helps assess how well each observation fits its own cluster compared with other clusters. Only a backend-validated score is shown."><Info size={14}/></span></div><strong>{displaySnapshot.metrics.silhouette?.status === 'valid' ? <AnimatedNumber value={displaySnapshot.metrics.silhouette.value} /> : 'Unavailable'}</strong><p>{displaySnapshot.metrics.silhouette?.status === 'valid' ? 'Assesses fit with the assigned cluster compared with other clusters.' : displaySnapshot.metrics.silhouette?.reason || (displaySnapshot.metrics.silhouette?.status === 'invalid' ? 'The backend marked this score invalid.' : 'A valid score was not supplied.')}</p></article>
+          <article className="panel evaluation-metric"><div className="evaluation-metric-label">Clusters</div><strong><AnimatedNumber value={displaySnapshot.experiment.clusterCount} digits={0} /></strong><p>Reported for this completed run.</p></article>
+          <article className="panel evaluation-metric"><div className="evaluation-metric-label">Customers evaluated</div><strong><AnimatedNumber value={displaySnapshot.experiment.customersEvaluated} digits={0} /></strong><p>Must match the supplied cluster population.</p></article>
         </section>
         <section className="evaluation-two-column">
           <article className="panel evaluation-panel"><div className="evaluation-section-title"><div><h2>Cluster distribution</h2><p>Customer counts from this experiment.</p></div></div><ClusterDistributionChart snapshot={displaySnapshot}/><p className="evaluation-note">{displaySnapshot.clusters.length} reported clusters · {displaySnapshot.clusters.length ? `sizes range from ${Math.min(...displaySnapshot.clusters.map((cluster) => cluster.customerCount))} to ${Math.max(...displaySnapshot.clusters.map((cluster) => cluster.customerCount))} customers` : 'sizes unavailable'}. Percentages are shown as reported or derived from supplied counts and evaluated-customer total.</p></article>

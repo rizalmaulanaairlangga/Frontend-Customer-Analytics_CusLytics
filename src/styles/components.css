@@ -66,10 +66,12 @@ input:focus-visible, textarea:focus-visible { outline: 2px solid var(--primary);
 
 .ui-table-wrap { width: 100%; min-width: 0; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); overscroll-behavior-inline: contain; }
 .ui-table-wrap table { width: 100%; border-collapse: collapse; font-size: var(--fs-table); line-height: var(--lh-table); }
-.ui-table-wrap thead { position: sticky; z-index: 2; top: 0; background: var(--bg-sunken); }
+.ui-table-wrap thead { position: sticky; z-index: 2; top: 0; background: var(--table-header-bg); }
 .ui-table-wrap th { color: var(--text-muted); font-size: var(--fs-label); font-weight: 600; text-align: left; }
+.ui-table-wrap thead th { color: var(--table-header-fg); }
 .ui-table-wrap th, .ui-table-wrap td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
-.ui-table-wrap tbody tr:hover { background: var(--primary-soft); }
+.ui-table-wrap tbody tr:nth-child(even) { background: var(--table-row-stripe); }
+.ui-table-wrap tbody tr:hover { background: var(--table-row-hover); }
 .ui-table-wrap td[data-numeric="true"] { font-variant-numeric: tabular-nums; text-align: right; }
 .ui-table-wrap [data-code="true"] { color: var(--primary); font-family: var(--font-mono); font-size: var(--fs-label); }
 

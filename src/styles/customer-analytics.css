@@ -83,13 +83,14 @@
 .customer-currency-note { margin: 0; padding: 8px 11px; border-bottom: 1px solid var(--border); color: var(--text-muted); background: var(--surface-muted); font-size: 12px; }
 .customer-table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 12px; text-align: left; }
 .customer-table th, .customer-table td { padding: 11px 12px; border-bottom: 1px solid var(--border); }
-.customer-table thead { color: var(--text-muted); background: var(--surface-muted); font-size: 12px; }
+.customer-table thead { color: var(--table-header-fg); background: var(--table-header-bg); font-size: 12px; }
 .customer-table thead th { white-space: nowrap; font-weight: 650; }
-.customer-table thead th span { color: var(--text-muted); font-weight: 450; }
+.customer-table thead th span { color: var(--table-header-fg-muted); font-weight: 450; }
 .customer-table tbody th { color: var(--text); font-weight: 650; }
 .customer-table tbody td { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .customer-table tbody tr:last-child th, .customer-table tbody tr:last-child td { border-bottom: 0; }
-.customer-table tbody tr:hover { background: color-mix(in srgb, var(--blue-100) 40%, var(--surface)); }
+.customer-table tbody tr:nth-child(even) { background: var(--table-row-stripe); }
+.customer-table tbody tr:hover { background: var(--table-row-hover); }
 .customer-row-link { padding: 0; border: 0; color: var(--blue-600); background: transparent; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
 .customer-row-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .unavailable-value { color: var(--text-muted); font-size: 12px; }

@@ -2,17 +2,19 @@ import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import type { RefObject } from 'react'
 import { Menu, Moon, Sun, X } from 'lucide-react'
-import { navigationItems } from './navigation'
+import { defaultDatasetId, navigationItems } from './navigation'
 import { useTheme } from '../contexts/useTheme'
 
 interface HeaderProps { onOpenNavigation: () => void; mobileOpen: boolean; menuButtonRef: RefObject<HTMLButtonElement | null> }
 
 export function Header({ onOpenNavigation, mobileOpen, menuButtonRef }: HeaderProps) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const { theme, toggleTheme } = useTheme()
   const [spinKey, setSpinKey] = useState(0)
   const [spinning, setSpinning] = useState(false)
-  const current = pathname === '/' ? 'Dataset workflow' : navigationItems.find((item) => item.to === pathname)?.label ?? 'Dataset workflow'
+  const requestedDataset = new URLSearchParams(search).get('dataset')
+  const activeDataset = navigationItems.find((item) => item.id === requestedDataset)?.label ?? defaultDatasetId
+  const current = pathname === '/' ? activeDataset : navigationItems.find((item) => item.to === pathname)?.label ?? activeDataset
   const themeAction = theme === 'dark' ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'
   return (
     <header className="topbar">

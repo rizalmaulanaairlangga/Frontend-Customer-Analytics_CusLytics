@@ -30,13 +30,13 @@
 .navigation-caption { height: 42px; flex: 0 0 42px; padding: 13px 0 8px calc(var(--nav-pad-x) + var(--item-pad-x)); color: var(--sidebar-caption); font-size: 12px; font-weight: 650; letter-spacing: .08em; white-space: nowrap; overflow: hidden; opacity: 1; transition: opacity var(--dur-base) var(--ease-out); }
 .sidebar__nav-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding-inline: var(--nav-pad-x); }
 .primary-navigation { position: relative; display: grid; gap: 4px; }
-.navigation-link { position: relative; z-index: 1; display: flex; height: var(--item-h); min-height: var(--item-h); align-items: center; gap: 12px; overflow: hidden; padding: 0 0 0 var(--item-pad-x); border-radius: var(--radius-sm); color: var(--sidebar-fg); background: transparent; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; transition: color 160ms ease; }
-.navigation-link:hover, .navigation-link:focus-visible:not([aria-current="page"]) { color: var(--sidebar-hover-text); background: var(--sidebar-hover-bg); }
+.navigation-link { position: relative; display: flex; height: var(--item-h); min-height: var(--item-h); align-items: center; gap: 12px; overflow: hidden; padding: 0 12px 0 var(--item-pad-x); border-radius: var(--radius-sm); color: var(--sidebar-fg); background: transparent; font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; transition: color 160ms ease; }
+.navigation-link:not([aria-current="page"]):hover, .navigation-link:not([aria-current="page"]):focus-visible { color: var(--sidebar-hover-text); background: var(--sidebar-hover-bg); }
 .navigation-link[aria-current="page"] { color: var(--primary); transition: color 200ms ease 380ms; }
-.sidebar__indicator { position: absolute; z-index: 0; top: 0; right: 0; left: 0; height: var(--item-h); border-radius: var(--radius-sm); background: var(--sidebar-active-bg); pointer-events: none; will-change: transform; }
+.sidebar__indicator { position: absolute; z-index: 1; top: 0; right: 0; left: 0; height: var(--item-h); border-radius: var(--radius-sm); background: var(--sidebar-active-bg); pointer-events: none; will-change: transform; }
 .sidebar__indicator::before { position: absolute; top: 22%; bottom: 22%; left: 5px; width: 3px; border-radius: var(--radius-pill); background: var(--sidebar-active-indicator); content: ""; }
-.navigation-link > span { overflow: hidden; white-space: nowrap; opacity: 1; transition: opacity var(--dur-base) var(--ease-out); }
-.navigation-link > .navigation-icon, .navigation-link > span { position: relative; z-index: 1; }
+.navigation-link > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 1; transition: opacity var(--dur-base) var(--ease-out); }
+.navigation-link > .navigation-icon, .navigation-link > span { position: relative; z-index: 2; }
 .navigation-link:hover .navigation-icon, .navigation-link:focus-visible .navigation-icon { transform: translateX(2px); }
 .navigation-icon { width: var(--icon-size); height: var(--icon-size); flex: 0 0 var(--icon-size); transition: transform var(--dur-fast) var(--ease-out); }
 .sidebar-edge-toggle { position: absolute; z-index: 60; top: 50%; right: -14px; display: grid; width: 28px; height: 28px; place-items: center; padding: 0; transform: translateY(-50%); border: 1px solid var(--border-strong); border-radius: 50%; color: var(--text-muted); background: var(--bg-raised); box-shadow: var(--shadow-sm); cursor: pointer; transition: color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out); }
@@ -107,6 +107,16 @@
   .breadcrumbs > span:first-child, .breadcrumb-divider { display: none; }
   .breadcrumbs strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .main-content { padding-inline: 13px; }
+}
+
+.app-sidebar { animation: sidebar-enter 800ms var(--ease-out) both; }
+.topbar { animation: topbar-enter 800ms var(--ease-out) 100ms both; }
+@keyframes sidebar-enter { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sidebar-enter-slide { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+@keyframes topbar-enter { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+@media (min-width: 761px) {
+  .app-sidebar { animation-name: sidebar-enter-slide; }
 }
 
 @media (prefers-reduced-motion: reduce) {

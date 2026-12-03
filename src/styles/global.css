@@ -30,18 +30,9 @@ h1, h2, h3 { color: var(--navy-950); }
 @keyframes chart-reveal { to { clip-path: inset(-14px -14px -14px -14px); } }
 @media (prefers-reduced-motion: reduce) { .chart-reveal .recharts-area, .chart-reveal .recharts-line { clip-path: none; animation: none; } }
 
-@property --reveal-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-old(root) { z-index: 1; }
-::view-transition-new(root) {
-  z-index: 2;
-  --reveal-r: 0px;
-  -webkit-mask-image: radial-gradient(circle at 0 0, var(--text) calc(var(--reveal-r) - 140px), transparent var(--reveal-r));
-  mask-image: radial-gradient(circle at 0 0, var(--text) calc(var(--reveal-r) - 140px), transparent var(--reveal-r));
-  mask-repeat: no-repeat;
-  animation: theme-flow 1100ms cubic-bezier(.4, 0, .2, 1) forwards;
-}
-@keyframes theme-flow { to { --reveal-r: calc(150vmax + 160px); } }
+::view-transition-new(root) { z-index: 2; will-change: clip-path; }
 
 .app-error-fallback { display: grid; min-height: 100vh; align-content: center; justify-items: start; gap: 0.75rem; max-width: 36rem; margin-inline: auto; padding: 2rem; }
 .app-error-fallback h1, .app-error-fallback p { margin: 0; }

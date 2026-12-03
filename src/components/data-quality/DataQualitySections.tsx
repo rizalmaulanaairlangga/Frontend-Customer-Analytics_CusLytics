@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import type { ConceptualColumn, DataQualitySnapshot, QualityCategory, QualityColumn, QualityIndicatorId, RuleStatus, ValidationStatus } from '../../types/dataQuality'
 import { formatNumber } from '../../utils/format'
 import { StateBlock } from '../StateBlock'
+import { CountUp } from '../ui/CountUp'
 
 interface DataQualitySectionsProps { snapshot: DataQualitySnapshot | null }
 
@@ -77,7 +78,7 @@ function ColumnDetails({ column }: { column: QualityColumn }) {
 export function DataQualitySections({ snapshot }: DataQualitySectionsProps) {
   const [columnSearch, setColumnSearch] = useState('')
   const [expandedColumn, setExpandedColumn] = useState<string | null>(null)
-  const [expandedIndicator, setExpandedIndicator] = useState<QualityIndicatorId | null>(null)
+  const [expandedIndicators, setExpandedIndicators] = useState<QualityIndicatorId[]>([])
   const [expandedRule, setExpandedRule] = useState<string | null>(null)
   const [selectedCategory, setSelectedCategory] = useState<QualityCategory | null>(null)
 
@@ -99,6 +100,10 @@ export function DataQualitySections({ snapshot }: DataQualitySectionsProps) {
 
   function toggle<T extends string>(current: T | null, value: T, set: (next: T | null) => void) {
     set(current === value ? null : value)
+  }
+
+  function toggleIndicator(id: QualityIndicatorId) {
+    setExpandedIndicators((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])
   }
 
   if (!snapshot) return <StateBlock kind="unavailable" title="Rincian kualitas belum tersedia" detail="Backend belum mengirim profil, temuan, atau audit pemrosesan." />
@@ -129,22 +134,22 @@ export function DataQualitySections({ snapshot }: DataQualitySectionsProps) {
       <section className="quality-section" aria-labelledby="insights-title">
         <div className="quality-section-heading">
           <div><h2 id="insights-title">Quality insights</h2><p>Warna menunjukkan kategori temuan, bukan tingkat keparahan.</p></div>
-          <span className="quality-section-tag"><CircleHelp size={14} aria-hidden="true" /> Detail tersedia saat backend terhubung</span>
+          {snapshot.source !== 'api' && <span className="quality-section-tag"><CircleHelp size={14} aria-hidden="true" /> Detail tersedia saat backend terhubung</span>}
         </div>
         <div className="quality-insight-grid">
           {indicatorDefinitions.map((indicator) => {
             const item = snapshot?.indicators[indicator.id]
-            const expanded = expandedIndicator === indicator.id
+            const expanded = expandedIndicators.includes(indicator.id)
             const Icon = indicator.category === 'missing' ? FileWarning : indicator.category === 'duplicate' ? Rows3 : indicator.category === 'anomaly' ? AlertTriangle : Tags
-            return <article key={indicator.id} className={`quality-insight-card quality-category-${indicator.category}`}>
+            return <article key={indicator.id} className={`quality-insight-card quality-category-${indicator.category}${expanded ? ' is-expanded' : ''}`}>
               <div className="quality-insight-top"><span className="quality-insight-icon"><Icon size={17} aria-hidden="true" /></span><span className="quality-category-name">{categoryNames[indicator.category]}</span></div>
               <h3>{indicator.label}</h3>
-              <strong className="quality-insight-value">{numberText(item?.count)}</strong>
+              <strong className="quality-insight-value">{item?.count != null ? <CountUp value={item.count} /> : numberText(item?.count)}</strong>
               <p>{indicator.description}</p>
-              <button className="quality-text-action" type="button" aria-label={`${expanded ? 'Tutup' : 'Lihat'} rincian: ${indicator.label}`} aria-expanded={expanded} aria-controls={`indicator-${indicator.id}`} onClick={() => toggle(expandedIndicator, indicator.id, setExpandedIndicator)}>
-                {expanded ? 'Tutup rincian' : 'Lihat rincian'}{expanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+              <button className="quality-text-action" type="button" aria-label={`${expanded ? 'Tutup' : 'Lihat'} rincian: ${indicator.label}`} aria-expanded={expanded} aria-controls={`indicator-${indicator.id}`} onClick={() => toggleIndicator(indicator.id)}>
+                <span className="quality-text-action-label" key={expanded ? 'close' : 'open'}>{expanded ? 'Tutup rincian' : 'Lihat rincian'}</span><ChevronDown size={15} className={expanded ? 'is-rotated' : undefined} aria-hidden="true" />
               </button>
-              <div className="quality-disclosure-body" id={`indicator-${indicator.id}`} hidden={!expanded}><p>{item?.details ?? 'Rincian temuan menunggu profil dari backend.'}</p></div>
+              <div className={`quality-insight-disclosure${expanded ? ' is-open' : ''}`} id={`indicator-${indicator.id}`}><div className="quality-disclosure-body"><p>{item?.details ?? 'Rincian temuan menunggu profil dari backend.'}</p></div></div>
             </article>
           })}
         </div>
@@ -226,5 +231,5 @@ function FragmentRow({ column, expanded, onToggle }: { column: QualityColumn; ex
 }
 
 function AuditSummary({ icon: Icon, label, value }: { icon: typeof Rows3; label: string; value?: number | null }) {
-  return <article className="audit-summary-card"><span><Icon size={17} aria-hidden="true" /></span><div><small>{label}</small><strong>{numberText(value)}</strong></div></article>
+  return <article className="audit-summary-card"><span><Icon size={17} aria-hidden="true" /></span><div><small>{label}</small><strong>{value != null ? <CountUp value={value} /> : numberText(value)}</strong></div></article>
 }

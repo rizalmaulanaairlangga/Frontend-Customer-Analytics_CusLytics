@@ -1,8 +1,8 @@
 import { useRef } from 'react'
-import { NavLink } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { ChevronLeft, Database, type LucideIcon } from 'lucide-react'
 import { useNavIndicator } from '../hooks/useNavIndicator'
-import { navigationItems } from './navigation'
+import { defaultDatasetId, navigationItems } from './navigation'
 
 interface SidebarProps {
   collapsed: boolean
@@ -21,7 +21,17 @@ function NavigationIcon({ name }: { name: (typeof navigationItems)[number]['icon
 export function Sidebar({ collapsed, mobileOpen, onCollapse, onNavigate }: SidebarProps) {
   const navRef = useRef<HTMLElement>(null)
   const indicatorRef = useRef<HTMLSpanElement>(null)
+  const { search } = useLocation()
+  const searchParams = new URLSearchParams(search)
+  const requestedDataset = searchParams.get('dataset')
+  const activeDataset = navigationItems.some((item) => item.id === requestedDataset) ? requestedDataset : defaultDatasetId
   useNavIndicator(navRef, indicatorRef)
+
+  function buildDatasetLink(datasetId: string) {
+    const next = new URLSearchParams(search)
+    next.set('dataset', datasetId)
+    return `/?${next.toString()}`
+  }
 
   return (
     <>
@@ -36,13 +46,24 @@ export function Sidebar({ collapsed, mobileOpen, onCollapse, onNavigate }: Sideb
         <div className="sidebar__nav-scroll">
           <nav ref={navRef} className="sidebar__nav primary-navigation" id="primary-navigation" aria-label="Primary navigation">
             <span className="sidebar__indicator" aria-hidden="true" ref={indicatorRef} />
-            {navigationItems.map((item) => (
-              <NavLink key={item.to} to={item.to} end={item.to === '/'} onClick={onNavigate} aria-label={item.label} title={collapsed ? item.label : undefined} className="sidebar__link navigation-link">
-                <NavigationIcon name={item.icon} /><span>{item.label}</span>
-              </NavLink>
-            ))}
+            {navigationItems.map((item) => {
+              const isActive = activeDataset === item.id
+              return (
+                <Link
+                  key={item.id}
+                  to={buildDatasetLink(item.id)}
+                  onClick={onNavigate}
+                  aria-label={item.label}
+                  aria-current={isActive ? 'page' : undefined}
+                  title={item.label}
+                  className="sidebar__link navigation-link"
+                >
+                  <NavigationIcon name={item.icon} /><span>{item.label}</span>
+                </Link>
+              )
+            })}
           </nav>
-          <p className="sidebar-dataset-note">Only supported dataset</p>
+          <p className="sidebar-dataset-note">Backend data directory (4 files)</p>
         </div>
         <button className="sidebar-edge-toggle" type="button" aria-expanded={!collapsed} aria-controls="primary-navigation" aria-label={collapsed ? 'Buka sidebar' : 'Tutup sidebar'} title={collapsed ? 'Buka sidebar' : 'Tutup sidebar'} onClick={onCollapse}>
           <ChevronLeft className="collapse-chevron" size={16} aria-hidden="true" />

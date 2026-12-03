@@ -7,7 +7,7 @@ export function useNavIndicator(
   navRef: RefObject<HTMLElement | null>,
   indicatorRef: RefObject<HTMLElement | null>,
 ) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const animRef = useRef<Animation | null>(null)
 
   useLayoutEffect(() => {
@@ -38,7 +38,7 @@ export function useNavIndicator(
     lastY = toY
     ind.style.transform = `translateY(${toY}px)`
 
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
     const dist = toY - fromY
     if (reduce || Math.abs(dist) < 1) return
 
@@ -55,7 +55,7 @@ export function useNavIndicator(
     }
     anim.onfinish = clear
     anim.oncancel = clear
-  }, [pathname, navRef, indicatorRef])
+  }, [pathname, search, navRef, indicatorRef])
 
   useLayoutEffect(() => {
     const nav = navRef.current

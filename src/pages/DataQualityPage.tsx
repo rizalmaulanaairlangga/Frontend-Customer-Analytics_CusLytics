@@ -13,6 +13,7 @@ type LoadState = 'loading' | 'connected' | 'unconnected' | 'error'
 
 interface DataQualityPageProps {
   service?: DataQualityService
+  dataset?: string
 }
 
 function formatCount(value?: number): number | string {
@@ -50,24 +51,24 @@ function SummaryCard({ icon: Icon, label, value, accent }: { icon: LucideIcon; l
   )
 }
 
-export function DataQualityPage({ service = dataQualityService }: DataQualityPageProps) {
-  const [request, setRequest] = useState<{ service: DataQualityService; state: LoadState; snapshot?: DataQualitySnapshot | null; error?: string } | null>(null)
-  const currentRequest = request?.service === service ? request : null
+export function DataQualityPage({ service = dataQualityService, dataset }: DataQualityPageProps) {
+  const [request, setRequest] = useState<{ service: DataQualityService; dataset?: string; state: LoadState; snapshot?: DataQualitySnapshot | null; error?: string } | null>(null)
+  const currentRequest = request?.service === service && request?.dataset === dataset ? request : null
   const loadState = currentRequest?.state ?? 'loading'
   const snapshot = currentRequest?.snapshot ?? null
   const error = currentRequest?.error ?? ''
 
   useEffect(() => {
     const controller = new AbortController()
-    service.getSnapshot(controller.signal).then((result) => {
+    service.getSnapshot(controller.signal, dataset).then((result) => {
       if (controller.signal.aborted) return
-      setRequest({ service, snapshot: result, state: result ? 'connected' : 'unconnected' })
+      setRequest({ service, dataset, snapshot: result, state: result ? 'connected' : 'unconnected' })
     }).catch((reason: unknown) => {
       if (controller.signal.aborted) return
-      setRequest({ service, error: getUserFacingError(reason), state: reason instanceof DataQualityConfigurationError ? 'unconnected' : 'error' })
+      setRequest({ service, dataset, error: getUserFacingError(reason), state: reason instanceof DataQualityConfigurationError ? 'unconnected' : 'error' })
     })
     return () => controller.abort()
-  }, [service])
+  }, [service, dataset])
 
   const readFailed = loadState === 'error' || snapshot?.dataset.readStatus === 'failed'
   const validationLabel = snapshot ? statusText(snapshot) : 'Menunggu data dari backend'

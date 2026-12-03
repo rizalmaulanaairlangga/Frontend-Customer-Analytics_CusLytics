@@ -11,7 +11,9 @@ export function useAfterReveal(ref: RefObject<HTMLElement | null>): boolean {
       return () => { active = false }
     }
     const reveal = ref.current?.closest('.reveal')
-    const animations = reveal?.getAnimations().filter((animation) => animation.playState !== 'finished') ?? []
+    const animations = typeof reveal?.getAnimations === 'function'
+      ? reveal.getAnimations().filter((animation) => animation.playState !== 'finished')
+      : []
     if (!animations.length) {
       finish()
       return () => { active = false }

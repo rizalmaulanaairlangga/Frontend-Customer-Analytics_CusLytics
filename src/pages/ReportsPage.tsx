@@ -169,6 +169,8 @@ export function ReportsPage({ sources = reportSources, exportService = reportsEx
 
   const analyticsStatus = analyticsView.status
   const status = reportType ? activeState.status : 'idle'
+  const hasBackendConfig = import.meta.env.VITE_DATA_MODE === 'api' && Boolean(import.meta.env.VITE_API_BASE_URL?.trim())
+  const showBackendWarning = !hasBackendConfig || status === 'unavailable' || status === 'error'
   const sourceLabel = reportType === 'sales-summary' || reportType === 'product-performance'
     ? analyticsView.data?.source === 'demo' ? 'Demo Data' : analyticsView.data?.source === 'api' ? 'Analytics API' : 'Analytics source'
     : reportType === 'customer-rfm' ? 'Customer Analytics API' : isMlReport ? 'ML Studio and Model Evaluation' : 'Not selected'
@@ -177,7 +179,7 @@ export function ReportsPage({ sources = reportSources, exportService = reportsEx
   return <div className="page-content reports-page">
     <header className="page-heading reports-heading reveal reveal-0"><div><h1>Reports</h1><p>Siapkan dan ekspor hasil analitik untuk dokumentasi dan pemeriksaan lanjutan.</p></div></header>
 
-    <NoticeBanner severity="warning">Ekspor memerlukan data dan layanan backend yang tersedia.</NoticeBanner>
+    {showBackendWarning && <NoticeBanner severity="warning">Ekspor memerlukan data dan layanan backend yang tersedia.</NoticeBanner>}
 
     <ReportTypeSelector reportType={reportType} onSelect={selectReport} options={reportTypeOptions} selectedStatus={statusText(status)} selectedSource={sourceLabel}/>
 
@@ -201,7 +203,7 @@ export function ReportsPage({ sources = reportSources, exportService = reportsEx
     </div>}
 
     <section className={`reports-export-panel reveal reveal-5 ${exportState === 'failed' ? 'reports-export-error' : exportState === 'succeeded' ? 'reports-export-success' : ''}`} aria-label="Export report">
-      <div className="reports-export-copy"><span className="reports-export-icon"><Download size={17} aria-hidden="true"/></span><div><strong>{exportState === 'preparing' ? 'Checking export availability…' : exportState === 'succeeded' ? 'Export ready' : exportState === 'failed' ? 'Export unavailable' : 'Ready to review'}</strong><p>{exportMessage || (reportType ? `Review ${selectedOption?.title} in ${format.toUpperCase()} before exporting. The export service is not connected yet.` : 'Choose a report type and review its available source data before exporting.')}</p></div></div>
+      <div className="reports-export-copy"><span className="reports-export-icon"><Download size={17} aria-hidden="true"/></span><div><strong>{exportState === 'preparing' ? 'Preparing export…' : exportState === 'succeeded' ? 'Export ready' : exportState === 'failed' ? 'Export unavailable' : 'Ready to export'}</strong><p>{exportMessage || (reportType ? `Review ${selectedOption?.title} in ${format.toUpperCase()} before exporting.${hasBackendConfig ? '' : ' The export service is not connected yet.'}` : 'Choose a report type and review its available source data before exporting.')}</p></div></div>
       <button type="button" className="button button-primary reports-export-button" onClick={exportReport} disabled={!reportType || Boolean(configurationError) || exportState === 'preparing'}><Download size={16} aria-hidden="true"/>{exportState === 'preparing' ? 'Checking…' : 'Export Report'}</button>
     </section>
     {exportState === 'failed' && <div className="reports-export-feedback" role="alert"><AlertCircle size={16} aria-hidden="true"/><span>{exportMessage} Pengaturan tetap tersimpan.</span></div>}

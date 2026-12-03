@@ -2,7 +2,7 @@ import { getJson, type Query } from './apiClient'
 import { qualityIndicatorIds, type DataQualitySnapshot, type QualityCategory, type QualityDatasetMetadata, type ValidationStatus } from '../types/dataQuality'
 
 export interface DataQualityService {
-  getSnapshot(signal?: AbortSignal): Promise<DataQualitySnapshot | null>
+  getSnapshot(signal?: AbortSignal, dataset?: string): Promise<DataQualitySnapshot | null>
 }
 
 export class DataQualityConfigurationError extends Error {
@@ -79,12 +79,13 @@ type JsonRequest = (path: string, baseUrl: string, query?: Query, options?: { si
 
 export function createApiDataQualityService(baseUrl: string, resourcePath: string, request: JsonRequest = getJson): DataQualityService {
   return {
-    async getSnapshot(signal) {
+    async getSnapshot(signal, dataset) {
       if (!resourcePath.trim()) {
         throw new DataQualityConfigurationError('Data quality profile path is not configured. Confirm the backend contract and set VITE_DATA_QUALITY_RESOURCE_PATH.')
       }
       if (!baseUrl.trim()) throw new DataQualityConfigurationError('Set VITE_API_BASE_URL before connecting to the data quality profile.')
-      const result = parseDataQualitySnapshot(await request(resourcePath, baseUrl, {}, { signal }))
+      const query: Query = dataset ? { dataset } : {}
+      const result = parseDataQualitySnapshot(await request(resourcePath, baseUrl, query, { signal }))
       return { ...result, source: 'api' }
     },
   }
@@ -98,12 +99,12 @@ export function createDataQualityService(config: { mode: string; baseUrl: string
 
 const env = import.meta.env
 export const dataQualityService: DataQualityService = {
-  async getSnapshot(signal) {
+  async getSnapshot(signal, dataset) {
     const service = createDataQualityService({
       mode: env.VITE_DATA_MODE ?? (import.meta.env.DEV ? 'demo' : ''),
       baseUrl: env.VITE_API_BASE_URL ?? '',
       resourcePath: env.VITE_DATA_QUALITY_RESOURCE_PATH ?? '',
     })
-    return service.getSnapshot(signal)
+    return service.getSnapshot(signal, dataset)
   },
 }

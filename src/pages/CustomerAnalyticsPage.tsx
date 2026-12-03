@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { CalendarDays, Layers3, UsersRound, UserRoundCheck, ArrowUpRight, Sparkles } from 'lucide-react'
+import { CalendarDays, Layers3, UsersRound, UserRoundCheck, Sparkles } from 'lucide-react'
 import { CustomerAnalyticsCharts } from '../components/customer-analytics/CustomerAnalyticsCharts'
 import { getUserFacingError } from '../services/userFacingError'
 import { PageSkeleton } from '../components/PageSkeleton'
