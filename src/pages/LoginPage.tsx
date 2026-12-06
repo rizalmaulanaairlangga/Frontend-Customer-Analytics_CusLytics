@@ -79,35 +79,6 @@ export function LoginPage() {
                 <span className="is-coral">At Risk</span>
               </div>
             </div>
-            <div className="login-visual__row">
-              <div className="login-visual__card">
-                <div className="login-visual__head">
-                  <span>Tren penjualan</span>
-                </div>
-                <svg className="login-sparkline" viewBox="0 0 120 40" fill="none" aria-hidden="true">
-                  <polyline points="2,32 22,26 40,29 58,20 76,23 94,13 118,6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
-              <div className="login-visual__card">
-                <div className="login-visual__head">
-                  <span>Profil RFM</span>
-                </div>
-                <div className="login-rfm">
-                  <div className="login-rfm__row">
-                    <span>R</span>
-                    <div className="login-rfm__track"><span style={{ width: '76%' }} /></div>
-                  </div>
-                  <div className="login-rfm__row">
-                    <span>F</span>
-                    <div className="login-rfm__track"><span style={{ width: '54%' }} /></div>
-                  </div>
-                  <div className="login-rfm__row">
-                    <span>M</span>
-                    <div className="login-rfm__track"><span style={{ width: '66%' }} /></div>
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
           <ul className="login-brand__points">
             <li><Layers3 size={16} aria-hidden="true" />Segmentasi RFM</li>
