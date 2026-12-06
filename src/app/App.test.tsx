@@ -1,8 +1,20 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import type { ReactNode } from 'react'
+import { describe, expect, it, vi } from 'vitest'
 import { App } from './App'
+
+vi.mock('../contexts/GuestAuthContext', () => ({
+  GuestAuthProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
+  useGuestAuth: () => ({
+    isReady: true,
+    isAuthenticated: true,
+    expiresAt: '',
+    loginAsGuest: vi.fn(),
+    logout: vi.fn(),
+  }),
+}))
 
 describe('application routes', () => {
   it('starts on Data status and shows all 4 backend datasets in the sidebar', async () => {

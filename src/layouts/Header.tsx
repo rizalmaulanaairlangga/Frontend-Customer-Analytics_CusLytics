@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import type { RefObject } from 'react'
-import { Languages, Menu, Moon, Sun, X } from 'lucide-react'
+import { Menu, Moon, Sun, X } from 'lucide-react'
+import { LanguageIcon } from '../components/icons/LanguageIcon'
 import { defaultDatasetId, navigationItems } from './navigation'
 import { useTheme } from '../contexts/useTheme'
 import { useLanguage } from '../contexts/useLanguage'
@@ -34,13 +35,14 @@ export function Header({ onOpenNavigation, mobileOpen, menuButtonRef }: HeaderPr
       <nav className="breadcrumbs" aria-label={t('header.breadcrumbAria')}><span>{t('header.analysis')}</span><span className="breadcrumb-divider">/</span><strong>{current}</strong></nav>
       <div className="topbar-actions">
         <button className="language-toggle" type="button" onClick={toggleLanguage} aria-label={t('app.language.toggle')} title={`${t('app.language.toggle')}: ${languageMeta.label}`} lang={languageMeta.htmlLang}>
-          <Languages size={19} aria-hidden="true"/><span className="language-toggle__label">{languageMeta.shortLabel}</span>
+          <LanguageIcon size={19} className="language-toggle__icon" />
+          <span className="language-toggle__label">{languageMeta.shortLabel}</span>
         </button>
         <button className="theme-toggle" type="button" onClick={() => { toggleTheme(); setSpinning(!(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)); setSpinKey((key) => key + 1) }} aria-label={themeAction} title={themeAction} aria-pressed={theme === 'dark'}>
           <span className="theme-toggle__tilt"><span key={spinKey} className={`theme-toggle__spin${spinning ? ' is-spinning' : ''}`} onAnimationEnd={() => setSpinning(false)}><Moon className="theme-toggle__moon" size={20} aria-hidden="true"/><Sun className="theme-toggle__sun" size={20} aria-hidden="true"/></span></span>
         </button>
-        <button className="language-toggle" type="button" onClick={() => { void logout() }} aria-label="Keluar sesi tamu" title="Keluar sesi tamu">
-          <span className="language-toggle__label">Keluar</span>
+        <button className="logout-toggle" type="button" onClick={() => { void logout() }} aria-label="Keluar sesi tamu" title="Keluar sesi tamu">
+          <span className="logout-toggle__label">Keluar</span>
         </button>
       </div>
     </header>

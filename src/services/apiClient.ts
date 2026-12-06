@@ -80,8 +80,12 @@ export async function getJson<T>(
   const abortFromCaller = () => controller.abort(options.signal?.reason)
   options.signal?.addEventListener('abort', abortFromCaller, { once: true })
 
+  const token = getGuestToken()
+  const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': getActiveLanguage() }
+  if (token) headers.Authorization = `Bearer ${token}`
+
   try {
-    const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json', 'Accept-Language': getActiveLanguage() } })
+    const response = await fetch(url, { signal: controller.signal, headers })
     if (!response.ok) throw new ApiError(`Request failed (${response.status}).`, response.status)
     try {
       return await response.json() as T
@@ -113,11 +117,15 @@ export async function postJson<T>(
   const abortFromCaller = () => controller.abort(options.signal?.reason)
   options.signal?.addEventListener('abort', abortFromCaller, { once: true })
 
+  const token = getGuestToken()
+  const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': 'application/json', 'Accept-Language': getActiveLanguage() }
+  if (token) headers.Authorization = `Bearer ${token}`
+
   try {
     const response = await fetch(url, {
       method: 'POST',
       signal: controller.signal,
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'Accept-Language': getActiveLanguage() },
+      headers,
       body: JSON.stringify(body),
     })
     if (!response.ok) throw new ApiError(`Request failed (${response.status}).`, response.status)

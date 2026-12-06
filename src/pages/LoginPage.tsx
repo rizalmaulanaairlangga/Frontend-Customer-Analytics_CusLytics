@@ -1,10 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useGuestAuth } from '../contexts/GuestAuthContext'
 
 export function LoginPage() {
   const { loginAsGuest } = useGuestAuth()
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (searchParams.size > 0) {
+      navigate('/', { replace: true })
+    }
+  }, [searchParams, navigate])
 
   const onGuestLogin = async () => {
     setLoading(true)
