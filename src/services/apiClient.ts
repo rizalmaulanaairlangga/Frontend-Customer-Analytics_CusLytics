@@ -4,22 +4,22 @@ export const GUEST_TOKEN_KEY = 'cuslytics-guest-token'
 export const GUEST_EXPIRES_KEY = 'cuslytics-guest-expires-at'
 
 export function getGuestToken(): string {
-  try { return sessionStorage.getItem(GUEST_TOKEN_KEY) || '' } catch { return '' }
+  try { return localStorage.getItem(GUEST_TOKEN_KEY) || '' } catch { return '' }
 }
 export function setGuestSession(token: string, expiresAt: string) {
   try {
-    sessionStorage.setItem(GUEST_TOKEN_KEY, token)
-    sessionStorage.setItem(GUEST_EXPIRES_KEY, expiresAt)
+    localStorage.setItem(GUEST_TOKEN_KEY, token)
+    localStorage.setItem(GUEST_EXPIRES_KEY, expiresAt)
   } catch { /* ignore */ }
 }
 export function clearGuestSession() {
   try {
-    sessionStorage.removeItem(GUEST_TOKEN_KEY)
-    sessionStorage.removeItem(GUEST_EXPIRES_KEY)
+    localStorage.removeItem(GUEST_TOKEN_KEY)
+    localStorage.removeItem(GUEST_EXPIRES_KEY)
   } catch { /* ignore */ }
 }
 export function getGuestExpiresAt(): string {
-  try { return sessionStorage.getItem(GUEST_EXPIRES_KEY) || '' } catch { return '' }
+  try { return localStorage.getItem(GUEST_EXPIRES_KEY) || '' } catch { return '' }
 }
 export function notifyGuestExpired() {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('cuslytics:guest-expired'))

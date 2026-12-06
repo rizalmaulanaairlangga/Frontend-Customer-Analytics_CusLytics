@@ -50,7 +50,7 @@ export function GuestAuthProvider({ children }: { children: ReactNode }) {
   }, [clearLocal])
 
   useEffect(() => {
-    // Session token lives in sessionStorage and expires server-side after 12 hours.
+    // Guest session token lives in localStorage for the device and expires server-side after 12 hours.
     // Explicit logout removes the guest account and its experiments.
   }, [])
 
