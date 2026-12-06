@@ -45,7 +45,7 @@ function EvaluationWorkflowRoute({ service }: { service: ModelEvaluationService 
 describe('Model Evaluation page', () => {
   it('shows the honest empty state when no successful experiments are available', async () => {
     renderPage({ getExperiments: vi.fn().mockResolvedValue([]), getEvaluation: vi.fn() })
-    expect(await screen.findByText(/Hasil evaluasi akan tersedia setelah eksperimen K-Means berhasil dijalankan dan backend terhubung/i)).toBeTruthy()
+    expect(await screen.findByText(/Hasil evaluasi akan tersedia setelah eksperimen K-Means berhasil dijalankan/i)).toBeTruthy()
     expect(screen.queryByText('Excellent')).toBeNull()
   })
 
@@ -55,7 +55,7 @@ describe('Model Evaluation page', () => {
     expect(await screen.findByText('18,5')).toBeTruthy()
     expect(screen.getByText('0,42')).toBeTruthy()
     expect(screen.getAllByText('median').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Customers evaluated').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Pelanggan dievaluasi').length).toBeGreaterThan(0)
     expect(getEvaluation).toHaveBeenCalledWith('exp-1', expect.any(AbortSignal))
   })
 
@@ -77,7 +77,7 @@ describe('Model Evaluation page', () => {
 
       await screen.findByText('18,5')
       expect(screen.queryByText('Dataset selection is active.')).toBeNull()
-      await user.click(screen.getByRole('combobox', { name: 'Experiment' }))
+      await user.click(screen.getByRole('combobox', { name: 'Eksperimen' }))
       await user.click(screen.getByRole('option', { name: /exp-2/ }))
       await waitFor(() => expect(getEvaluation).toHaveBeenCalledWith('exp-2', expect.any(AbortSignal)))
       expect(screen.queryByText('Dataset selection is active.')).toBeNull()
@@ -98,7 +98,7 @@ describe('Model Evaluation page', () => {
     try {
       renderPage(service, '/model-evaluation?experimentId=exp-2')
       await screen.findByText('18,5')
-      await user.click(screen.getByRole('combobox', { name: 'Experiment' }))
+      await user.click(screen.getByRole('combobox', { name: 'Eksperimen' }))
       await user.click(screen.getByRole('option', { name: /exp-1/ }))
       await waitFor(() => expect(getEvaluation).toHaveBeenLastCalledWith('exp-1', expect.any(AbortSignal)))
       expect(await screen.findByText('exp-1')).toBeTruthy()
@@ -111,10 +111,11 @@ describe('Model Evaluation page', () => {
     const user = userEvent.setup()
     renderPage({ getExperiments: vi.fn().mockResolvedValue(experiments), getEvaluation: vi.fn().mockResolvedValue(evaluation) })
     await screen.findByText('18,5')
-    await user.selectOptions(screen.getByLabelText('Scatter X axis'), 'frequency')
-    expect(screen.getByLabelText('Scatter X axis')).toHaveProperty('value', 'frequency')
-    expect(screen.getByLabelText('Scatter Y axis')).toHaveProperty('value', 'recency')
-    expect(screen.getByRole('group', { name: /Scatter chart of 2 supplied customer points/ })).toBeTruthy()
+    await user.click(screen.getByLabelText('Sumbu X'))
+    await user.click(screen.getByRole('option', { name: 'Frequency' }))
+    expect(screen.getByRole('combobox', { name: 'Sumbu X' }).textContent).toContain('Frequency')
+    expect(screen.getByRole('combobox', { name: 'Sumbu Y' }).textContent).toContain('Recency')
+    expect(screen.getByRole('group', { name: /Diagram sebaran 2 titik pelanggan/ })).toBeTruthy()
   })
 
   it('does not show the previous experiment snapshot after browser URL navigation', async () => {
@@ -124,7 +125,8 @@ describe('Model Evaluation page', () => {
     render(<MemoryRouter initialEntries={['/model-evaluation?experimentId=exp-1']}><NavigateToSecondExperiment/><Routes><Route path="/model-evaluation" element={<ModelEvaluationPage service={service} />} /></Routes></MemoryRouter>)
     await screen.findByText('18,5')
     await user.click(screen.getByText('Navigate to second experiment'))
-    expect(await screen.findByText('Menunggu hasil untuk exp-2.')).toBeTruthy()
+    expect(await screen.findByText('Memuat hasil evaluasi')).toBeTruthy()
+    expect(screen.getByLabelText('Memuat konten halaman')).toBeTruthy()
     expect(screen.queryByText('18,5')).toBeNull()
   })
 
@@ -133,13 +135,13 @@ describe('Model Evaluation page', () => {
     const getEvaluation = vi.fn().mockImplementation(async (id: string) => ({ ...evaluation, experiment: { ...evaluation.experiment, id, k: id === 'exp-1' ? 2 : 3 } }))
     renderPage({ getExperiments: vi.fn().mockResolvedValue(experiments), getEvaluation })
     await screen.findByText('18,5')
-    await user.click(screen.getByLabelText('Compare exp-1'))
-    await user.click(screen.getByLabelText('Compare exp-2'))
-    expect(await screen.findByText('Compare experiments')).toBeTruthy()
+    await user.click(screen.getByLabelText('Bandingkan exp-1'))
+    await user.click(screen.getByLabelText('Bandingkan exp-2'))
+    expect(await screen.findByText('Bandingkan eksperimen')).toBeTruthy()
     expect(await screen.findByText('exp-2')).toBeTruthy()
     expect(getEvaluation).toHaveBeenCalledWith('exp-2', expect.any(AbortSignal))
-    await user.click(screen.getByLabelText('Compare exp-2'))
-    await waitFor(() => expect(screen.queryByText('Preprocessing versions differ')).toBeNull())
+    await user.click(screen.getByLabelText('Bandingkan exp-2'))
+    await waitFor(() => expect(screen.queryByText('Versi preprocessing atau statistik profil berbeda')).toBeNull())
   })
 
   it('ignores a canceled comparison request after a newer comparison succeeds', async () => {
@@ -163,16 +165,16 @@ describe('Model Evaluation page', () => {
     renderPage(service)
 
     await screen.findByText('18,5')
-    await user.click(screen.getByLabelText('Compare exp-1'))
-    await user.click(screen.getByLabelText('Compare exp-2'))
-    expect(await screen.findByText('Observed inertia by K')).toBeTruthy()
+    await user.click(screen.getByLabelText('Bandingkan exp-1'))
+    await user.click(screen.getByLabelText('Bandingkan exp-2'))
+    expect(await screen.findByText('Inertia teramati menurut K')).toBeTruthy()
     expect(rejectCanceledRequest).toBeDefined()
 
     await act(async () => {
       rejectCanceledRequest?.()
       await Promise.resolve()
     })
-    expect(screen.queryByText('Evaluation unavailable for exp-1.')).toBeNull()
+    expect(screen.queryByText('Evaluasi tidak tersedia untuk exp-1.')).toBeNull()
   })
 
   it('shows backend unavailable and retryable error states without sample results', async () => {

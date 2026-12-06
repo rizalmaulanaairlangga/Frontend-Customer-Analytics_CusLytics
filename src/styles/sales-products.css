@@ -56,14 +56,19 @@
 .selected-product-note { margin: 10px 0 0; color: var(--indigo-500); font-size: 12px; font-weight: 600; }
 .product-table-tools { display: flex; min-width: 0; align-items: flex-end; gap: 9px; margin: 14px 0 11px; }
 .product-search { display: flex; min-width: 170px; min-height: 34px; flex: 1 1 auto; align-items: center; gap: 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 0 10px; color: var(--text-muted); background: var(--control-bg); }
-.product-search input { width: 100%; min-width: 0; height: 32px; border: 0; outline: 0; color: var(--text); background: transparent; font: inherit; font-size: 12px; }
+.product-search input:not([type="checkbox"]):not([type="radio"]) { width: 100%; min-width: 0; height: 32px; border: 0; outline: 0; color: var(--text); background-color: transparent; font: inherit; font-size: 12px; }
 .product-search:focus-within { border-color: var(--blue-500); box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue-500) 22%, transparent); }
 .table-select { display: grid; width: auto; min-width: 145px; gap: 4px; color: var(--text-secondary); font-size: 12px; }
 .table-select .ui-select-trigger { min-height: 40px; font-size: 12px; }
 .page-size-select { min-width: 90px; }
 .product-table-scroll { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; scrollbar-color: var(--border-strong) transparent; }
-.product-table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 12px; text-align: left; }
-.product-table th, .product-table td { padding: 11px 12px; border-bottom: 1px solid var(--border); }
+.product-table { width: 100%; min-width: 680px; table-layout: fixed; border-collapse: collapse; font-size: 12px; text-align: left; }
+.product-col-code { width: 15%; }
+.product-col-description { width: 39%; }
+.product-col-units { width: 15%; }
+.product-col-sales { width: 16%; }
+.product-col-invoices { width: 15%; }
+.product-table th, .product-table td { padding: 11px 12px; border-bottom: 1px solid var(--border); overflow-wrap: break-word; }
 .product-table thead { color: var(--table-header-fg); background: var(--table-header-bg); font-size: 12px; }
 .product-table th { font-weight: 650; }
 .product-table tbody th { color: var(--blue-600); font-variant-numeric: tabular-nums; font-weight: 650; }

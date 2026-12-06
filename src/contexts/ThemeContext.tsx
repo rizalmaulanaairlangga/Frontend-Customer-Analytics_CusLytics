@@ -32,7 +32,7 @@ function tideProgress(t: number): number {
 function buildWaveKeyframes(width: number, height: number): Keyframe[] {
   const diag = Math.hypot(width, height)
   const maxR = diag + 60
-  const frameCount = 28
+  const frameCount = 60
   const arcPoints = 24
   const thetaStart = -0.06
   const thetaEnd = Math.PI / 2 + 0.06
@@ -65,8 +65,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const activeAnimationRef = useRef<Animation | null>(null)
 
   const applyTheme = useCallback((next: ThemeMode) => {
+    const root = document.documentElement
     const apply = () => {
-      document.documentElement.dataset.theme = next
+      root.dataset.theme = next
       flushSync(() => setTheme(next))
       persistTheme(next)
     }
@@ -74,21 +75,49 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const transitionDocument = document as Document & {
       startViewTransition?: (callback: () => void) => { ready?: Promise<void>; finished?: Promise<void> } | undefined
     }
-    if (!transitionDocument.startViewTransition || reduce) { apply(); return }
+
+    // Jalur tanpa animasi: browser lama, atau pengguna meminta reduced motion.
+    if (!transitionDocument.startViewTransition || reduce) {
+      apply()
+      return
+    }
+
     activeAnimationRef.current?.cancel()
+    // Matikan transisi CSS warna pada elemen selama gelombang berjalan (lihat Langkah 2).
+    root.classList.add('theme-switching')
+
+    let anim: Animation | null = null
     const transition = transitionDocument.startViewTransition(apply)
+
     transition?.ready?.then(() => {
-      const anim = document.documentElement.animate(buildWaveKeyframes(window.innerWidth, window.innerHeight), {
+      const times: number[] = []
+      let last = performance.now()
+      const tick = (now: number) => {
+        times.push(now - last)
+        last = now
+        if (now - startedAt < 1300) requestAnimationFrame(tick)
+        else console.table({
+          frames: times.length,
+          avgMs: (times.reduce((a, b) => a + b, 0) / times.length).toFixed(1),
+          over33ms: times.filter(t => t > 33).length,
+          worstMs: Math.max(...times).toFixed(1),
+        })
+      }
+      const startedAt = performance.now()
+      requestAnimationFrame(tick)
+      anim = root.animate(buildWaveKeyframes(window.innerWidth, window.innerHeight), {
         duration: 1200,
         easing: 'linear',
         fill: 'forwards',
         pseudoElement: '::view-transition-new(root)',
       })
       activeAnimationRef.current = anim
-      transition.finished?.finally(() => {
-        if (activeAnimationRef.current === anim) activeAnimationRef.current = null
-      })
-    }).catch(() => { /* View transition was skipped or interrupted; theme is already applied. */ })
+    }).catch(() => { /* Transisi dilewati atau dibatalkan; tema sudah diterapkan. */ })
+
+    transition?.finished?.finally(() => {
+      root.classList.remove('theme-switching')
+      if (anim && activeAnimationRef.current === anim) activeAnimationRef.current = null
+    })
   }, [])
 
   useLayoutEffect(() => {

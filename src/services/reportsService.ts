@@ -1,3 +1,5 @@
+import { getActiveLanguage, getGuestToken, clearGuestSession, notifyGuestExpired } from './apiClient'
+
 export type ReportType = 'sales-summary' | 'product-performance' | 'customer-rfm' | 'kmeans-segmentation' | 'model-evaluation'
 export type ReportFormat = 'csv' | 'xlsx'
 
@@ -33,16 +35,21 @@ export function createApiReportsExportService(baseUrl?: string): ReportsExportSe
 
       try {
         const url = `${baseUrl.replace(/\/+$/, '')}/api/v1/reports/export`
+        const token = getGuestToken()
+        const headers: Record<string, string> = {
+          Accept: '*/*',
+          'Content-Type': 'application/json',
+          'Accept-Language': getActiveLanguage(),
+        }
+        if (token) headers.Authorization = `Bearer ${token}`
         const response = await fetch(url, {
           method: 'POST',
-          headers: {
-            Accept: '*/*',
-            'Content-Type': 'application/json',
-          },
+          headers,
           body: JSON.stringify(request),
           signal,
         })
 
+        if (response.status === 401) { clearGuestSession(); notifyGuestExpired() }
         if (!response.ok) {
           throw new ReportExportUnavailableError(`Gagal mengekspor laporan: server merespons dengan status ${response.status}.`)
         }

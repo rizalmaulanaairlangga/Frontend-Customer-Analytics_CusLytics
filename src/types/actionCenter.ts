@@ -14,10 +14,14 @@ export type ActionRecommendationCategory = (typeof actionRecommendationCategorie
 export type ActionRecommendationSource = 'rfm' | 'cluster' | 'product'
 export type ActionCenterDataStatus = 'available' | 'partial' | 'unavailable'
 
+export type LocalizationParams = Record<string, string | number | boolean | null | undefined>
+
 export interface ActionEvidenceMetric {
   value?: number | null
   unit?: string | null
+  unitCode?: string | null
   source?: string | null
+  sourceCode?: string | null
 }
 
 export interface ActionCenterPeriod {
@@ -33,23 +37,51 @@ export interface ActionCenterEvidence {
   analysisPeriod?: ActionCenterPeriod | null
   customersAnalyzed?: number | null
   sourceLabel?: string | null
+  sourceLabelCode?: string | null
+}
+
+export interface ActionLimitationCode {
+  code: string
+  params?: LocalizationParams | null
 }
 
 export interface ActionRecommendation {
   id: string
-  title: string
+  title?: string
+  titleCode?: string | null
+  titleParams?: LocalizationParams | null
   category: ActionRecommendationCategory
   source: ActionRecommendationSource
-  finding: string
+  finding?: string
+  findingCode?: string | null
+  findingParams?: LocalizationParams | null
   interpretation?: string | null
-  reasoning: string
+  interpretationCode?: string | null
+  interpretationParams?: LocalizationParams | null
+  reasoning?: string
+  reasoningCode?: string | null
+  reasoningParams?: LocalizationParams | null
   ruleReference?: string | null
-  suggestedAction: string
+  ruleReferenceCode?: string | null
+  ruleReferenceParams?: LocalizationParams | null
+  suggestedAction?: string
+  suggestedActionCode?: string | null
+  suggestedActionParams?: LocalizationParams | null
   limitations?: string[] | null
+  limitationCodes?: Array<string | ActionLimitationCode> | null
   evidence?: ActionCenterEvidence | null
   segment?: string | null
+  segmentCode?: string | null
+  segmentParams?: LocalizationParams | null
   customerIds?: string[] | null
   createdAt?: string | null
+}
+
+export interface LocalizedActionRecommendation extends ActionRecommendation {
+  title: string
+  finding: string
+  reasoning: string
+  suggestedAction: string
 }
 
 export interface ActionCenterSnapshot {
@@ -57,6 +89,7 @@ export interface ActionCenterSnapshot {
   dataStatus?: ActionCenterDataStatus | null
   analysisPeriod?: ActionCenterPeriod | null
   sourceLabel?: string | null
+  sourceLabelCode?: string | null
 }
 
 export interface ActionCenterService {

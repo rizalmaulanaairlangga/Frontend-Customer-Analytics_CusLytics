@@ -13,7 +13,8 @@ describe('ProductPerformance', () => {
     render(<ProductPerformance products={products} />)
 
     expect(screen.getAllByRole('listitem')[0].textContent).toContain('Tea set')
-    fireEvent.change(screen.getByLabelText('Rank products by'), { target: { value: 'unitsSold' } })
+    fireEvent.click(screen.getByLabelText('Urutkan produk berdasarkan'))
+    fireEvent.click(screen.getByRole('option', { name: 'Unit terjual' }))
     expect(screen.getAllByRole('listitem')[0].textContent).toContain('Serving tray')
   })
 })

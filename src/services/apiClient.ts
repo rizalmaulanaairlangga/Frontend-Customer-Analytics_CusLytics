@@ -1,3 +1,31 @@
+import { DEFAULT_LANGUAGE, isLanguage, LANGUAGE_STORAGE_KEY, type Language } from '../i18n'
+
+export const GUEST_TOKEN_KEY = 'cuslytics-guest-token'
+export const GUEST_EXPIRES_KEY = 'cuslytics-guest-expires-at'
+
+export function getGuestToken(): string {
+  try { return sessionStorage.getItem(GUEST_TOKEN_KEY) || '' } catch { return '' }
+}
+export function setGuestSession(token: string, expiresAt: string) {
+  try {
+    sessionStorage.setItem(GUEST_TOKEN_KEY, token)
+    sessionStorage.setItem(GUEST_EXPIRES_KEY, expiresAt)
+  } catch { /* ignore */ }
+}
+export function clearGuestSession() {
+  try {
+    sessionStorage.removeItem(GUEST_TOKEN_KEY)
+    sessionStorage.removeItem(GUEST_EXPIRES_KEY)
+  } catch { /* ignore */ }
+}
+export function getGuestExpiresAt(): string {
+  try { return sessionStorage.getItem(GUEST_EXPIRES_KEY) || '' } catch { return '' }
+}
+export function notifyGuestExpired() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('cuslytics:guest-expired'))
+}
+
+
 export class ApiError extends Error {
   readonly status?: number
   readonly code?: string
@@ -11,6 +39,20 @@ export class ApiError extends Error {
 }
 
 export type Query = Record<string, string | undefined>
+
+export function getActiveLanguage(): Language {
+  if (typeof document !== 'undefined') {
+    const docLang = document.documentElement.dataset.language || document.documentElement.lang
+    if (isLanguage(docLang)) return docLang
+  }
+  try {
+    const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY)
+    if (isLanguage(saved)) return saved
+  } catch {
+    // Browser storage may be unavailable.
+  }
+  return DEFAULT_LANGUAGE
+}
 
 function createUrl(path: string, baseUrl: string): URL {
   try {
@@ -39,7 +81,7 @@ export async function getJson<T>(
   options.signal?.addEventListener('abort', abortFromCaller, { once: true })
 
   try {
-    const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } })
+    const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json', 'Accept-Language': getActiveLanguage() } })
     if (!response.ok) throw new ApiError(`Request failed (${response.status}).`, response.status)
     try {
       return await response.json() as T
@@ -75,7 +117,7 @@ export async function postJson<T>(
     const response = await fetch(url, {
       method: 'POST',
       signal: controller.signal,
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'Accept-Language': getActiveLanguage() },
       body: JSON.stringify(body),
     })
     if (!response.ok) throw new ApiError(`Request failed (${response.status}).`, response.status)

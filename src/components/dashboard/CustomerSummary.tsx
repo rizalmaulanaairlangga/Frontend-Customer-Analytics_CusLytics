@@ -4,23 +4,26 @@ import type { DashboardSnapshot } from '../../types/analytics'
 import { formatNumber } from '../../utils/format'
 import { InfoTip } from '../InfoTip'
 import { CountUp } from '../ui/CountUp'
+import { useLanguage } from '../../contexts/useLanguage'
+import { translateBackendText } from '../../i18n'
 
 interface CustomerSummaryProps { summary: DashboardSnapshot['customerSummary'] }
 
 export function CustomerSummary({ summary }: CustomerSummaryProps) {
-  const rfmLabel = summary.rfmStatus === 'available' ? 'Available' : summary.rfmStatus === 'pending' ? 'Waiting for backend' : 'Not available'
+  const { t, locale, language } = useLanguage()
+  const rfmLabel = summary.rfmStatus === 'available' ? t('dashboard.rfmAvailable') : summary.rfmStatus === 'pending' ? t('dashboard.rfmWaiting') : t('common.unavailable')
   return (
     <section className="panel customer-panel" aria-labelledby="customer-title">
       <div className="panel-heading">
-        <div><h2 id="customer-title">Customer summary</h2></div>
+        <div><h2 id="customer-title">{t('dashboard.customerSummaryTitle')}</h2></div>
       </div>
       <div className="customer-count">
-        <strong>{summary.identifiedCustomers === null ? <span aria-label="Customer count not available">—</span> : <CountUp value={summary.identifiedCustomers} format={(value) => formatNumber(value, { maximumFractionDigits: 0 })} />}</strong>
-        <span>identified customers</span>
+        <strong>{summary.identifiedCustomers === null ? <span aria-label={t('dashboard.customerCountUnavailable')}>—</span> : <CountUp value={summary.identifiedCustomers} format={(value) => formatNumber(value, { maximumFractionDigits: 0 }, locale)} />}</strong>
+        <span>{t('dashboard.identifiedCustomersLower')}</span>
       </div>
-      <div className="rfm-status-row"><span>RFM analytics</span><strong>{rfmLabel}</strong></div>
-      {summary.rfmMessage && <InfoTip label="RFM analytics information">{summary.rfmMessage}</InfoTip>}
-      <Link className="text-link" to="/customers">Customer Analytics <ArrowUpRight size={13} aria-hidden="true" /></Link>
+      <div className="rfm-status-row"><span>{t('dashboard.rfmAnalytics')}</span><strong>{rfmLabel}</strong></div>
+      {summary.rfmMessage && <InfoTip label={t('dashboard.rfmInfoLabel')}>{translateBackendText(summary.rfmMessage, language)}</InfoTip>}
+      <Link className="text-link" to="/customers">{t('dashboard.customerAnalyticsLink')} <ArrowUpRight size={13} aria-hidden="true" /></Link>
     </section>
   )
 }

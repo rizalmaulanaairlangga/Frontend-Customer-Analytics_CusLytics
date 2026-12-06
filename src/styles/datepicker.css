@@ -1,4 +1,6 @@
 .ui-date-picker { min-width: 0; }
+.ui-date-field-row { display: flex; min-width: 0; align-items: center; gap: 6px; }
+.ui-date-field-row .ui-date-field { flex: 1 1 auto; }
 .ui-date-field { display: flex; min-height: 40px; align-items: center; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-sunken); }
 .ui-date-field:focus-within { outline: 2px solid var(--primary); outline-offset: 1px; }
 .ui-date-field input { width: 100%; min-width: 0; height: 38px; padding: 0 10px; border: 0; outline: 0; color: var(--text); background: transparent; cursor: pointer; }

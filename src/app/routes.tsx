@@ -2,6 +2,8 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppShell } from '../layouts/AppShell'
 import { PageSkeleton } from '../components/PageSkeleton'
+import { useGuestAuth } from '../contexts/GuestAuthContext'
+import { LoginPage } from '../pages/LoginPage'
 
 const WorkflowPage = lazy(() => import('../pages/WorkflowPage').then((module) => ({ default: module.WorkflowPage })))
 
@@ -22,7 +24,10 @@ function LegacyWorkflowRedirect({ step }: { step: string }) {
   return <Navigate to={{ pathname: '/', search: `?${search.toString()}` }} replace />
 }
 
-export function AppRoutes() {
+function ProtectedApp() {
+  const { isReady, isAuthenticated } = useGuestAuth()
+  if (!isReady) return <div className="login-page"><div className="login-card"><p>Memuat...</p></div></div>
+  if (!isAuthenticated) return <LoginPage />
   return (
     <AppShell>
       <Routes>
@@ -33,4 +38,8 @@ export function AppRoutes() {
       </Routes>
     </AppShell>
   )
+}
+
+export function AppRoutes() {
+  return <ProtectedApp />
 }

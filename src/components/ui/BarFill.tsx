@@ -11,6 +11,7 @@ export function BarFill({ color, itemId, metricKey, ratio, index = 0, label }: {
     if (!el) return
     if (!ready) { el.style.width = '0%'; return }
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { el.style.width = `${pct}%`; return }
+    if (typeof el.animate !== 'function') { el.style.width = `${pct}%`; return }
     const animation = el.animate([{ width: '0%' }, { width: `${pct}%` }], { duration: 700, delay: index * 50, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'both' })
     return () => animation.cancel()
   }, [ready, pct, metricKey, itemId, index])

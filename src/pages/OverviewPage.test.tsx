@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { OverviewPage } from './OverviewPage'
@@ -27,19 +28,23 @@ describe('OverviewPage', () => {
     const service = { getDashboard: vi.fn().mockResolvedValue(snapshot) }
     renderPage(service)
 
-    expect(await screen.findByText('Demo fixture:')).toBeTruthy()
-    expect(screen.getByRole('article', { name: 'Sales Value: 100' }).textContent).toContain('Sales Value')
-    expect(screen.getByRole('article', { name: 'Unique Invoices: 10' }).textContent).toContain('10')
+    expect(await screen.findByText('Data demo:')).toBeTruthy()
+    expect(screen.getByRole('article', { name: 'Nilai penjualan: 100' }).textContent).toContain('Nilai penjualan')
+    expect(screen.getByRole('article', { name: 'Jumlah invoice: 10' }).textContent).toContain('10')
   })
 
   it('applies the same date and country filter to the dashboard request', async () => {
+    const user = userEvent.setup()
     const service = { getDashboard: vi.fn().mockResolvedValue(snapshot) }
     renderPage(service)
-    await screen.findByText('Demo fixture:')
-    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2025-01-01' } })
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2025-01-31' } })
-    fireEvent.change(screen.getByLabelText('Country'), { target: { value: 'France' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }))
+    await screen.findByText('Data demo:')
+    await user.click(screen.getByRole('button', { name: /Filter/ }))
+    fireEvent.change(screen.getByLabelText('Tanggal mulai'), { target: { value: '2025-01-01' } })
+    fireEvent.change(screen.getByLabelText('Tanggal selesai'), { target: { value: '2025-01-31' } })
+    await user.click(screen.getByLabelText('Negara'))
+    await user.click(screen.getByRole('option', { name: 'France' }))
+    expect(screen.getByRole('combobox', { name: 'Negara' }).textContent).toContain('France')
+    await user.click(screen.getByRole('button', { name: 'Terapkan filter' }))
 
     await waitFor(() => expect(service.getDashboard).toHaveBeenLastCalledWith(
       { startDate: '2025-01-01', endDate: '2025-01-31', country: 'France' }, 'month', expect.any(AbortSignal),
@@ -52,13 +57,13 @@ describe('OverviewPage', () => {
 
     expect(await screen.findByText('Layanan belum tersedia saat ini.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Coba lagi' })).toBeTruthy()
-    expect(screen.queryByText('Demo fixture:')).toBeNull()
+    expect(screen.queryByText('Data demo:')).toBeNull()
   })
 
   it('shows loading and empty states from the selected service', async () => {
     const loadingService = { getDashboard: vi.fn(() => new Promise<DashboardSnapshot>(() => {})) }
     const loadingView = renderPage(loadingService)
-    expect(screen.getByRole('status', { name: 'Loading dashboard' })).toBeTruthy()
+    expect(screen.getByRole('status', { name: 'Memuat konten halaman' })).toBeTruthy()
     loadingView.unmount()
 
     const emptySnapshot: DashboardSnapshot = {
@@ -73,7 +78,7 @@ describe('OverviewPage', () => {
       customerSummary: { identifiedCustomers: null, rfmStatus: 'unavailable' },
     }
     renderPage({ getDashboard: vi.fn().mockResolvedValue(emptySnapshot) })
-    expect(await screen.findByText('No results for these filters')).toBeTruthy()
+    expect(await screen.findByText('Tidak ada hasil untuk filter ini')).toBeTruthy()
   })
 
   it('retries a failed request without changing the source mode', async () => {
@@ -84,7 +89,7 @@ describe('OverviewPage', () => {
     await screen.findByText('Terjadi kesalahan yang tidak terduga. Silakan coba kembali beberapa saat lagi.')
     fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }))
 
-    expect(await screen.findByText('Demo fixture:')).toBeTruthy()
+    expect(await screen.findByText('Data demo:')).toBeTruthy()
     expect(service.getDashboard).toHaveBeenCalledTimes(2)
   })
 })

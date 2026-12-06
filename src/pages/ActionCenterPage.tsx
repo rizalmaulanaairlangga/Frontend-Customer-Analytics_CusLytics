@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { RotateCw, SlidersHorizontal } from 'lucide-react'
 import { RecommendationCard, RecommendationEvidenceDrawer } from '../components/action-center/RecommendationCard'
-import { categoryLabels } from '../components/action-center/actionCenterLabels'
+import { categoryLabelsFor } from '../components/action-center/actionCenterLabels'
 import { actionCenterService, ActionCenterConfigurationError } from '../services/actionCenterService'
 import type { ActionCenterService, ActionCenterSnapshot, ActionRecommendation, ActionRecommendationCategory, ActionRecommendationSource } from '../types/actionCenter'
 import { getUserFacingError } from '../services/userFacingError'
@@ -9,6 +9,8 @@ import { StateBlock } from '../components/StateBlock'
 import { Select } from '../components/ui/Select'
 import { PageSkeleton } from '../components/PageSkeleton'
 import { CountUp } from '../components/ui/CountUp'
+import { useLanguage } from '../contexts/useLanguage'
+import { LANGUAGE_META, localizedRecommendation, resolveBackendLocalizedText, type Language, type Translator } from '../i18n'
 
 const noRecommendations: ActionRecommendation[] = []
 
@@ -20,8 +22,8 @@ function isConfigurationError(error: unknown): boolean {
   return error instanceof ActionCenterConfigurationError || (error instanceof Error && /VITE_API_BASE_URL|VITE_ACTION_CENTER_RESOURCE_PATH|resource path.*not configured/i.test(error.message))
 }
 
-function sourceName(source: ActionRecommendationSource): string {
-  return source === 'rfm' ? 'RFM' : source === 'cluster' ? 'Cluster' : 'Product'
+function sourceName(source: ActionRecommendationSource, t: Translator): string {
+  return t(`actionCenter.filters.source.${source}`)
 }
 
 function hasEvidence(recommendation: ActionRecommendation): boolean {
@@ -29,18 +31,20 @@ function hasEvidence(recommendation: ActionRecommendation): boolean {
   return Boolean(evidence && (evidence.recency?.value != null || evidence.frequency?.value != null || evidence.monetary?.value != null || evidence.cluster || evidence.customersAnalyzed != null || evidence.analysisPeriod || evidence.sourceLabel))
 }
 
-function matchesSearch(recommendation: ActionRecommendation, query: string): boolean {
+function matchesSearch(recommendation: ActionRecommendation, query: string, language: Language): boolean {
   if (!query.trim()) return true
   const evidence = recommendation.evidence
-  const terms = [recommendation.title, recommendation.segment, ...recommendation.customerIds ?? [], String(evidence?.cluster?.clusterId ?? ''), evidence?.cluster?.experimentId]
+  const localized = localizedRecommendation(recommendation, language)
+  const terms = [recommendation.title, localized.title, recommendation.segment, localized.segment, recommendation.finding, localized.finding, ...recommendation.customerIds ?? [], String(evidence?.cluster?.clusterId ?? ''), evidence?.cluster?.experimentId]
   return terms.some((term) => term?.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
 }
 
-function retryableMessage(error: unknown): string {
-  return getUserFacingError(error)
+function retryableMessage(error: unknown, language: Language): string {
+  return getUserFacingError(error, language)
 }
 
 export function ActionCenterPage({ service = actionCenterService }: { service?: ActionCenterService }) {
+  const { language, t } = useLanguage()
   const [retry, setRetry] = useState(0)
   const [request, setRequest] = useState<{ service: ActionCenterService; retry: number; state: LoadState; snapshot?: ActionCenterSnapshot; message?: string } | null>(null)
   const [category, setCategory] = useState<CategoryFilter>('all')
@@ -60,17 +64,19 @@ export function ActionCenterPage({ service = actionCenterService }: { service?: 
       setRequest({ service, retry, state: 'success', snapshot: data })
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return
-      setRequest({ service, retry, state: isConfigurationError(error) ? 'unavailable' : 'error', message: retryableMessage(error) })
+      setRequest({ service, retry, state: isConfigurationError(error) ? 'unavailable' : 'error', message: retryableMessage(error, language) })
     })
     return () => controller.abort()
-  }, [service, retry])
+  }, [service, retry, language])
 
   const allRecommendations = snapshot?.recommendations ?? noRecommendations
   const newestAvailable = allRecommendations.length > 0 && allRecommendations.every((item) => item.createdAt && Number.isFinite(Date.parse(item.createdAt)))
   const filteredRecommendations = useMemo(() => {
-    const filtered = allRecommendations.filter((item) => (category === 'all' || item.category === category) && (source === 'all' || item.source === source) && matchesSearch(item, query))
-    return filtered.sort((left, right) => sort === 'newest' ? Date.parse(right.createdAt ?? '') - Date.parse(left.createdAt ?? '') : left.title.localeCompare(right.title, 'id'))
-  }, [allRecommendations, category, source, query, sort])
+    const filtered = allRecommendations.filter((item) => (category === 'all' || item.category === category) && (source === 'all' || item.source === source) && matchesSearch(item, query, language))
+    return filtered.sort((left, right) => sort === 'newest'
+      ? Date.parse(right.createdAt ?? '') - Date.parse(left.createdAt ?? '')
+      : localizedRecommendation(left, language).title.localeCompare(localizedRecommendation(right, language).title, LANGUAGE_META[language].locale))
+  }, [allRecommendations, category, source, query, sort, language])
   const hasRecommendations = allRecommendations.length > 0
   const filtersActive = category !== 'all' || source !== 'all' || Boolean(query.trim())
   const visibleCategoryCounts = useMemo(() => filteredRecommendations.reduce<Partial<Record<ActionRecommendationCategory, number>>>((counts, recommendation) => {
@@ -79,6 +85,7 @@ export function ActionCenterPage({ service = actionCenterService }: { service?: 
   }, {}), [filteredRecommendations])
   const visibleSources = [...new Set(filteredRecommendations.map((item) => item.source))]
   const evidenceCount = filteredRecommendations.filter(hasEvidence).length
+  const categoryLabels = categoryLabelsFor(language)
 
   function resetFilters() { setCategory('all'); setSource('all'); setQuery('') }
   function retryRequest() { setRequest(null); setRetry((value) => value + 1) }
@@ -86,34 +93,32 @@ export function ActionCenterPage({ service = actionCenterService }: { service?: 
   function openEvidence(recommendation: ActionRecommendation) { setSelected(recommendation) }
 
   return <div className="page-content action-center-page" data-loading={loadState === 'loading'}>
-    <header className="page-heading action-page-heading reveal reveal-0"><div><h1>Action Center</h1><p>Ubah temuan analitik pelanggan menjadi saran tindakan bisnis yang transparan dan dapat ditinjau.</p></div></header>
+    <header className="page-heading action-page-heading reveal reveal-0"><div><h1>{t('actionCenter.title')}</h1><p>{t('actionCenter.description')}</p></div></header>
 
     {loadState === 'loading' && <PageSkeleton variant="actions" />}
-    {loadState === 'unavailable' && <StateBlock kind="unavailable" title="Action Center belum tersedia" detail={request?.message || 'Rekomendasi aktual menunggu integrasi backend.'} />}
-    {loadState === 'error' && <StateBlock kind="error" title="Rekomendasi gagal dimuat" detail={request?.message || 'Periksa koneksi lalu coba lagi.'} action={<button className="button button-secondary" type="button" onClick={retryRequest}><RotateCw size={15}/>Coba lagi</button>} />}
-    <section className="action-summary-grid" aria-label="Recommendation overview">
-      <article className="action-summary-card action-summary-total"><span>Visible recommendations</span><strong>{hasRecommendations ? <CountUp value={filteredRecommendations.length} /> : '—'}</strong><small>{hasRecommendations ? `Showing ${filteredRecommendations.length} of ${allRecommendations.length} recommendations` : 'Counts appear when recommendations are supplied.'}</small></article>
-      <article className="action-summary-card action-summary-categories"><span>Categories in this view</span>{Object.entries(visibleCategoryCounts).length ? <div className="action-summary-tags">{Object.entries(visibleCategoryCounts).map(([key, count]) => <span className={`action-category-tag action-category-${key}`} key={key}>{categoryLabels[key as ActionRecommendationCategory]} <b>{count}</b></span>)}</div> : <strong>{loadState === 'success' ? 'Belum ada' : 'Menunggu integrasi backend'}</strong>}<small>Counts come from the currently visible records.</small></article>
-      <article className="action-summary-card action-summary-sources"><span>Analytics sources in this view</span><strong>{visibleSources.length ? visibleSources.map(sourceName).join(' · ') : loadState === 'success' ? 'Belum tersedia' : 'Menunggu integrasi backend'}</strong><small>{snapshot?.sourceLabel || 'Source labels follow each supplied recommendation.'}</small></article>
-      <article className="action-summary-card action-summary-evidence"><span>Supporting evidence</span><strong>{hasRecommendations ? `${evidenceCount} of ${filteredRecommendations.length}` : loadState === 'success' ? 'Belum tersedia' : 'Menunggu integrasi backend'}</strong><small>{snapshot?.dataStatus === 'partial' ? 'Backend reports partial data availability.' : snapshot?.dataStatus === 'unavailable' ? 'Backend reports supporting data unavailable.' : 'Availability is assessed from supplied evidence fields.'}</small></article>
+    {loadState === 'unavailable' && <StateBlock kind="unavailable" title={t('actionCenter.unavailable')} detail={request?.message || t('actionCenter.unavailable.detail')} />}
+    {loadState === 'error' && <StateBlock kind="error" title={t('actionCenter.error')} detail={request?.message || t('actionCenter.error.detail')} action={<button className="button button-secondary" type="button" onClick={retryRequest}><RotateCw size={15}/>{t('actionCenter.retry')}</button>} />}
+    <section className="action-summary-grid" aria-label={t('actionCenter.summary')}>
+      <article className="action-summary-card action-summary-total"><span>{t('actionCenter.total')}</span><strong>{hasRecommendations ? <CountUp value={filteredRecommendations.length} /> : '—'}</strong><small>{hasRecommendations ? t('actionCenter.total.small', { count: filteredRecommendations.length, total: allRecommendations.length }) : t('actionCenter.total.empty')}</small></article>
+      <article className="action-summary-card action-summary-categories"><span>{t('actionCenter.categories')}</span>{Object.entries(visibleCategoryCounts).length ? <div className="action-summary-tags">{Object.entries(visibleCategoryCounts).map(([key, count]) => <span className={`action-category-tag action-category-${key}`} key={key}>{categoryLabels[key as ActionRecommendationCategory]} <b>{count}</b></span>)}</div> : <strong>{loadState === 'success' ? t('actionCenter.categories.empty') : t('actionCenter.categories.waiting')}</strong>}<small>{t('actionCenter.categories.small')}</small></article>
+      <article className="action-summary-card action-summary-sources"><span>{t('actionCenter.sources')}</span><strong>{visibleSources.length ? visibleSources.map((source) => sourceName(source, t)).join(' · ') : loadState === 'success' ? t('actionCenter.sources.unavailable') : t('actionCenter.sources.waiting')}</strong><small>{(snapshot?.sourceLabelCode || snapshot?.sourceLabel) ? resolveBackendLocalizedText({ code: snapshot?.sourceLabelCode, legacyText: snapshot?.sourceLabel, domain: 'source', language }) : t('actionCenter.sources.small')}</small></article>
+      <article className="action-summary-card action-summary-evidence"><span>{t('actionCenter.evidence')}</span><strong>{hasRecommendations ? t('actionCenter.evidence.count', { count: evidenceCount, total: filteredRecommendations.length }) : loadState === 'success' ? t('actionCenter.sources.unavailable') : t('actionCenter.evidence.waiting')}</strong><small>{snapshot?.dataStatus === 'partial' ? t('actionCenter.evidence.partial') : snapshot?.dataStatus === 'unavailable' ? t('actionCenter.evidence.unavailable') : t('actionCenter.evidence.small')}</small></article>
     </section>
 
-    <section className="action-controls panel reveal reveal-1" aria-label="Recommendation filters">
-      <div className="action-controls-heading"><div><SlidersHorizontal size={16} aria-hidden="true"/><h2>Find recommendations</h2></div>{filtersActive && <span className="action-filter-active">Filters active</span>}</div>
+    <section className="action-controls panel reveal reveal-1" aria-label={t('actionCenter.filters')}>
+      <div className="action-controls-heading"><div><SlidersHorizontal size={16} aria-hidden="true"/><h2>{t('actionCenter.filters.heading')}</h2></div>{filtersActive && <span className="action-filter-active">{t('actionCenter.filters.active')}</span>}</div>
       <div className="action-filter-grid">
-        <label>Category<Select aria-label="Filter by category" value={category} onChange={(value) => setCategory(value as CategoryFilter)} disabled={!hasRecommendations}><option value="all">All categories</option>{Object.entries(categoryLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</Select></label>
-        <label>Analytics source<Select aria-label="Filter by source" value={source} onChange={(value) => setSource(value as SourceFilter)} disabled={!hasRecommendations}><option value="all">All sources</option><option value="rfm">RFM</option><option value="cluster">Cluster</option><option value="product">Product</option></Select></label>
-        <label>Search<input aria-label="Search recommendations" type="search" placeholder="Customer ID or segment" value={query} onChange={(event) => setQuery(event.target.value)} disabled={!hasRecommendations}/></label>
-        <label>Sort by<Select aria-label="Sort recommendations" value={sort} onChange={(value) => setSort(value as 'title' | 'newest')} disabled={!hasRecommendations}><option value="title">Title A–Z</option><option value="newest" disabled={!newestAvailable}>Newest first</option></Select></label>
+        <label>{t('actionCenter.filters.category')}<Select aria-label={t('actionCenter.filters.category.aria')} value={category} onChange={(value) => setCategory(value as CategoryFilter)} disabled={!hasRecommendations}><option value="all">{t('actionCenter.filters.allCategories')}</option>{Object.entries(categoryLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</Select></label>
+        <label>{t('actionCenter.filters.source')}<Select aria-label={t('actionCenter.filters.source.aria')} value={source} onChange={(value) => setSource(value as SourceFilter)} disabled={!hasRecommendations}><option value="all">{t('actionCenter.filters.allSources')}</option><option value="rfm">{t('actionCenter.filters.source.rfm')}</option><option value="cluster">{t('actionCenter.filters.source.cluster')}</option><option value="product">{t('actionCenter.filters.source.product')}</option></Select></label>
+        <label>{t('actionCenter.filters.search')}<input aria-label={t('actionCenter.filters.search.aria')} type="search" placeholder={t('actionCenter.filters.search.placeholder')} value={query} onChange={(event) => setQuery(event.target.value)} disabled={!hasRecommendations}/></label>
+        <label>{t('actionCenter.filters.sort')}<Select aria-label={t('actionCenter.filters.sort.aria')} value={sort} onChange={(value) => setSort(value as 'title' | 'newest')} disabled={!hasRecommendations}><option value="title">{t('actionCenter.filters.sort.title')}</option><option value="newest" disabled={!newestAvailable}>{t('actionCenter.filters.sort.newest')}</option></Select></label>
       </div>
-      <div className="action-filter-footer"><span>{filtersActive ? `${filteredRecommendations.length} results · filters active` : hasRecommendations ? `${allRecommendations.length} recommendations available` : 'Filters are waiting for recommendation data.'}</span><button type="button" className="text-button" onClick={resetFilters} disabled={!filtersActive}>Reset filters</button></div>
+      <div className="action-filter-footer"><span>{filtersActive ? t('actionCenter.filters.results', { count: filteredRecommendations.length }) : hasRecommendations ? t('actionCenter.filters.available', { count: allRecommendations.length }) : t('actionCenter.filters.waiting')}</span><button type="button" className="text-button" onClick={resetFilters} disabled={!filtersActive}>{t('actionCenter.filters.reset')}</button></div>
     </section>
 
-
-
-    {loadState === 'success' && !hasRecommendations && <StateBlock kind="empty" title="Belum ada rekomendasi" detail="Belum ada rekomendasi aktual yang disediakan oleh sumber analitik. Kategori contoh tidak ditampilkan sebagai hasil." />}
-    {loadState === 'success' && hasRecommendations && filteredRecommendations.length === 0 && <section className="action-empty-state" role="status"><span className="action-empty-icon" aria-hidden="true">⌕</span><div><h2>No recommendations match these filters</h2><p>Try another category, source, or search term.</p><button type="button" className="text-button" onClick={resetFilters}>Reset filters</button></div></section>}
-    {loadState === 'success' && filteredRecommendations.length > 0 && <section className="action-recommendation-grid reveal reveal-3" aria-label="Recommendations">{filteredRecommendations.map((recommendation) => <RecommendationCard key={recommendation.id} recommendation={recommendation} snapshot={snapshot!} onViewEvidence={() => openEvidence(recommendation)}/>)}</section>}
+    {loadState === 'success' && !hasRecommendations && <StateBlock kind="empty" title={t('actionCenter.empty')} detail={t('actionCenter.empty.detail')} />}
+    {loadState === 'success' && hasRecommendations && filteredRecommendations.length === 0 && <section className="action-empty-state" role="status"><span className="action-empty-icon" aria-hidden="true">⌕</span><div><h2>{t('actionCenter.noMatch')}</h2><p>{t('actionCenter.noMatch.detail')}</p><button type="button" className="text-button" onClick={resetFilters}>{t('actionCenter.filters.reset')}</button></div></section>}
+    {loadState === 'success' && filteredRecommendations.length > 0 && <section className="action-recommendation-grid reveal reveal-3" aria-label={t('actionCenter.recommendations')}>{filteredRecommendations.map((recommendation) => <RecommendationCard key={recommendation.id} recommendation={recommendation} snapshot={snapshot!} onViewEvidence={() => openEvidence(recommendation)}/>)}</section>}
     {selected && snapshot && <RecommendationEvidenceDrawer recommendation={selected} snapshot={snapshot} onClose={closeDrawer}/>}
   </div>
 }

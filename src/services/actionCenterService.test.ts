@@ -41,6 +41,25 @@ describe('Action Center service', () => {
     expect(() => parseActionCenterSnapshot(invalid)).toThrow(/recommendation response/i)
   })
 
+  it('accepts stable localization code contracts without requiring legacy plain-text fields', () => {
+    const codeBasedSnapshot = {
+      dataStatus: 'available',
+      sourceLabelCode: 'uci_online_retail_ii',
+      recommendations: [{
+        id: 'rec-repeat-cluster-1',
+        category: 'repeat-purchase',
+        source: 'cluster',
+        titleCode: 'timely_second_purchase',
+        findingCode: 'recent_low_frequency',
+        findingParams: { clusterId: 1, recency: 12, frequency: 1.5 },
+        reasoningCode: 'timely_followup_conversion',
+        suggestedActionCode: 'cross_sell_replenishment',
+        limitationCodes: ['limited_transaction_history', 'verify_against_control_group'],
+      }],
+    }
+    expect(parseActionCenterSnapshot(codeBasedSnapshot)).toEqual(codeBasedSnapshot)
+  })
+
   it('requires a configured resource without inventing a default path', async () => {
     const service = createApiActionCenterService('', '', vi.fn())
     await expect(service.getSnapshot()).rejects.toBeInstanceOf(ActionCenterConfigurationError)

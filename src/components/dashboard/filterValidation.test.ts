@@ -7,11 +7,11 @@ describe('validateDashboardFilters', () => {
   })
 
   it('rejects dates that do not use a real ISO calendar date', () => {
-    expect(validateDashboardFilters({ startDate: '2025-02-30', endDate: '2025-03-01', country: '' })).toEqual({ valid: false, message: 'Enter valid start and end dates.' })
+    expect(validateDashboardFilters({ startDate: '2025-02-30', endDate: '2025-03-01', country: '' })).toEqual({ valid: false, message: 'Masukkan tanggal mulai dan tanggal selesai yang valid.' })
   })
 
   it('rejects a start date after the end date', () => {
-    expect(validateDashboardFilters({ startDate: '2025-04-01', endDate: '2025-03-31', country: '' })).toEqual({ valid: false, message: 'Start date must be on or before end date.' })
+    expect(validateDashboardFilters({ startDate: '2025-04-01', endDate: '2025-03-31', country: '' })).toEqual({ valid: false, message: 'Tanggal mulai harus pada atau sebelum tanggal selesai.' })
   })
 
   it('allows either boundary to be unset', () => {

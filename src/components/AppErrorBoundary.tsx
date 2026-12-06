@@ -1,4 +1,10 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { useLanguage } from '../contexts/useLanguage'
+
+function ErrorFallback() {
+  const { t } = useLanguage()
+  return <main className="app-error-fallback" role="alert"><h1>{t('common.errorTitle')}</h1><p>{t('common.errorDetail')}</p><button className="button button-secondary" type="button" onClick={() => window.location.reload()}>{t('common.reload')}</button></main>
+}
 
 interface Props { children: ReactNode }
 interface State { failed: boolean }
@@ -13,7 +19,7 @@ export class AppErrorBoundary extends Component<Props, State> {
   }
 
   render() {
-    if (this.state.failed) return <main className="app-error-fallback" role="alert"><h1>Terjadi kesalahan</h1><p>Aplikasi belum dapat menampilkan halaman ini. Silakan muat ulang.</p><button className="button button-secondary" type="button" onClick={() => window.location.reload()}>Muat Ulang</button></main>
+    if (this.state.failed) return <ErrorFallback />
     return this.props.children
   }
 }

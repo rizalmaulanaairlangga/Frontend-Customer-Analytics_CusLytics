@@ -18,14 +18,14 @@ describe('CustomerAnalyticsCharts', () => {
     HTMLElement.prototype.scrollIntoView = vi.fn()
     try {
       render(<CustomerAnalyticsCharts snapshot={snapshot} />)
-      await user.click(screen.getByRole('combobox', { name: 'Scatter X axis' }))
+      await user.click(screen.getByRole('combobox', { name: 'Sumbu X' }))
       await user.click(screen.getByRole('option', { name: 'Frequency' }))
 
-      expect(screen.getByRole('img', { name: 'Recency compared with Monetary for each customer' })).toBeTruthy()
+      expect(screen.getByRole('img', { name: 'Perbandingan Recency dengan Monetary untuk setiap pelanggan' })).toBeTruthy()
       expect(screen.getByRole('button', { name: 'Mulai perbandingan sumbu RFM' }).hasAttribute('disabled')).toBe(false)
 
       await user.click(screen.getByRole('button', { name: 'Mulai perbandingan sumbu RFM' }))
-      expect(screen.getByRole('img', { name: 'Frequency compared with Monetary for each customer' })).toBeTruthy()
+      expect(screen.getByRole('img', { name: 'Perbandingan Frequency dengan Monetary untuk setiap pelanggan' })).toBeTruthy()
     } finally {
       HTMLElement.prototype.scrollIntoView = originalScrollIntoView
     }
@@ -37,15 +37,15 @@ describe('CustomerAnalyticsCharts', () => {
     HTMLElement.prototype.scrollIntoView = vi.fn()
     try {
       render(<CustomerAnalyticsCharts snapshot={snapshot} />)
-      await user.click(screen.getByRole('combobox', { name: 'Distribution metric' }))
+      await user.click(screen.getByRole('combobox', { name: 'Metrik sebaran' }))
       await user.click(screen.getByRole('option', { name: 'Frequency' }))
 
-      expect(screen.getByRole('img', { name: 'Recency distribution, count of observations' })).toBeTruthy()
-      expect(screen.queryByText(/Frequency distribution unavailable/i)).toBeNull()
+      expect(screen.getByRole('img', { name: 'Sebaran Recency, jumlah data' })).toBeTruthy()
+      expect(screen.queryByText(/Sebaran Frequency belum tersedia/i)).toBeNull()
       await user.click(screen.getByRole('button', { name: 'Mulai perbandingan distribusi RFM' }))
 
-      expect(screen.getByText(/Frequency distribution unavailable/i)).toBeTruthy()
-      expect(screen.getByRole('img', { name: 'Recency compared with Monetary for each customer' })).toBeTruthy()
+      expect(screen.getByText(/Sebaran Frequency belum tersedia/i)).toBeTruthy()
+      expect(screen.getByRole('img', { name: 'Perbandingan Recency dengan Monetary untuk setiap pelanggan' })).toBeTruthy()
     } finally {
       HTMLElement.prototype.scrollIntoView = originalScrollIntoView
     }
@@ -57,14 +57,14 @@ describe('CustomerAnalyticsCharts', () => {
     HTMLElement.prototype.scrollIntoView = vi.fn()
     try {
       render(<CustomerAnalyticsCharts snapshot={{ ...snapshot, customers: [], distributions: { ...snapshot.distributions, frequency: [{ label: '1–2 invoices', count: 4 }] } }} />)
-      expect(screen.getByText(/Monetary bukan laba atau profit/i)).toBeTruthy()
-      expect(screen.getByText('0–30 days: 2 observations')).toBeTruthy()
-      expect(screen.getByText(/Customer points are not available/i)).toBeTruthy()
-      await user.click(screen.getByRole('combobox', { name: 'Distribution metric' }))
+      expect(screen.getByText(/Monetary bukan laba/i)).toBeTruthy()
+      expect(screen.getByText('0–30 days: 2 data')).toBeTruthy()
+      expect(screen.getByText(/Data pelanggan tidak tersedia untuk dimensi RFM ini/i)).toBeTruthy()
+      await user.click(screen.getByRole('combobox', { name: 'Metrik sebaran' }))
       await user.click(screen.getByRole('option', { name: 'Frequency' }))
-      expect(screen.queryByText('1–2 invoices: 4 observations')).toBeNull()
+      expect(screen.queryByText('1–2 invoices: 4 data')).toBeNull()
       await user.click(screen.getByRole('button', { name: 'Mulai perbandingan distribusi RFM' }))
-      expect(screen.getByText('1–2 invoices: 4 observations')).toBeTruthy()
+      expect(screen.getByText('1–2 invoices: 4 data')).toBeTruthy()
     } finally {
       HTMLElement.prototype.scrollIntoView = originalScrollIntoView
     }

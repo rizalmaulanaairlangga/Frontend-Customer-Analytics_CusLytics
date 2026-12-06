@@ -33,4 +33,11 @@ describe('Model Evaluation service', () => {
     await expect(service.getEvaluation('exp-1')).resolves.toMatchObject({ experiment: { id: 'exp-1' } })
     expect(request).toHaveBeenCalledWith('/model-evaluation', 'https://api.example.test', { experimentId: 'exp-1' }, undefined)
   })
+
+  it('replaces a trailing /latest path segment with the requested experiment ID', async () => {
+    const request = vi.fn().mockResolvedValue(evaluation)
+    const service = createApiModelEvaluationService('https://api.example.test', '/studio', '/api/v1/ml/evaluation/latest', { getExperiments: vi.fn().mockResolvedValue([]) }, request)
+    await expect(service.getEvaluation('exp-1')).resolves.toMatchObject({ experiment: { id: 'exp-1' } })
+    expect(request).toHaveBeenCalledWith('/api/v1/ml/evaluation/exp-1', 'https://api.example.test', undefined, undefined)
+  })
 })

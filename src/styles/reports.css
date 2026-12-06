@@ -76,8 +76,34 @@
 .reports-table-heading > span { flex: 0 0 auto; color: var(--text-muted); font-size: 12px; text-align: right; }
 .reports-table-wrap { width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; border: 1px solid var(--border); border-radius: var(--radius-sm); }
 .reports-table-wrap:focus-visible { outline: 3px solid var(--blue-600); outline-offset: 2px; }
-.reports-table-wrap table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
-.reports-table-wrap th, .reports-table-wrap td { padding: 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.reports-table-wrap table { width: 100%; min-width: 560px; table-layout: fixed; border-collapse: collapse; text-align: left; font-size: 12px; }
+.reports-table-wrap table.reports-table-products { min-width: 680px; }
+.reports-table-wrap table.reports-table-customers { min-width: 720px; }
+.reports-table-wrap table.reports-table-clusters { min-width: 640px; }
+.reports-col-period { width: 22%; }
+.reports-col-sales { width: 28%; }
+.reports-col-invoices { width: 25%; }
+.reports-col-units { width: 25%; }
+.reports-prod-col-rank { width: 9%; }
+.reports-prod-col-code { width: 14%; }
+.reports-prod-col-desc { width: 33%; }
+.reports-prod-col-units { width: 14%; }
+.reports-prod-col-sales { width: 16%; }
+.reports-prod-col-invoices { width: 14%; }
+.reports-cust-col-id { width: 14%; }
+.reports-cust-col-recency { width: 14%; }
+.reports-cust-col-frequency { width: 14%; }
+.reports-cust-col-monetary { width: 18%; }
+.reports-cust-col-profile { width: 20%; }
+.reports-cust-col-cluster { width: 20%; }
+.reports-clus-col-id { width: 10%; }
+.reports-clus-col-cust { width: 12%; }
+.reports-clus-col-prop { width: 12%; }
+.reports-clus-col-stat { width: 14%; }
+.reports-clus-col-recency { width: 16%; }
+.reports-clus-col-frequency { width: 16%; }
+.reports-clus-col-monetary { width: 20%; }
+.reports-table-wrap th, .reports-table-wrap td { padding: 8px; border-bottom: 1px solid var(--border); white-space: normal; overflow-wrap: break-word; }
 .reports-table-wrap thead th { color: var(--table-header-fg); background: var(--table-header-bg); font-size: 12px; font-weight: 650; }
 .reports-table-wrap tbody th { color: var(--text); font-weight: 650; }
 .reports-table-wrap tbody td { color: var(--text-secondary); }

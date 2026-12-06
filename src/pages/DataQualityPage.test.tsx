@@ -4,6 +4,18 @@ import { describe, expect, it, vi } from 'vitest'
 import { DataQualityPage } from './DataQualityPage'
 import { DataQualityConfigurationError, type DataQualityService } from '../services/dataQualityService'
 import type { DataQualitySnapshot } from '../types/dataQuality'
+import { LanguageProvider } from '../contexts/LanguageContext'
+import { useLanguage } from '../contexts/useLanguage'
+
+function LanguageSwitchHarness({ serviceInstance }: { serviceInstance: DataQualityService }) {
+  const { language, setLanguage } = useLanguage()
+  return (
+    <>
+      <button type="button" onClick={() => setLanguage(language === 'id' ? 'en' : 'id')}>Toggle language</button>
+      <DataQualityPage service={serviceInstance} />
+    </>
+  )
+}
 
 const snapshot: DataQualitySnapshot = {
   dataset: { readStatus: 'available', validationStatus: 'warning', fileIdentity: 'retail-v2.csv', rowCount: 100, columnCount: 8, transactionDateRange: { start: '2010-12-01', end: '2011-12-09' }, lastCheckedAt: '2012-01-01T00:00:00Z' },
@@ -21,8 +33,8 @@ const service = (result: Promise<DataQualitySnapshot | null>): DataQualityServic
 describe('Data Status / Quality page', () => {
   it('shows a truthful unconnected state and placeholders without a snapshot', async () => {
     render(<DataQualityPage service={service(Promise.resolve(null))} />)
-    expect(await screen.findByText('Belum terhubung')).toBeTruthy()
-    expect(screen.getByText('Menunggu data dari backend')).toBeTruthy()
+    expect((await screen.findAllByText('Belum tersedia')).length).toBeGreaterThan(0)
+    expect(screen.getByText('Menunggu data dataset')).toBeTruthy()
     expect(screen.queryByText('0')).toBeNull()
     expect(screen.getByText('Rincian kualitas belum tersedia')).toBeTruthy()
   })
@@ -31,24 +43,24 @@ describe('Data Status / Quality page', () => {
     render(<DataQualityPage service={service(Promise.resolve(snapshot))} />)
     expect(await screen.findByText('Tersedia')).toBeTruthy()
     expect(screen.getAllByText('100').length).toBeGreaterThanOrEqual(2)
-    expect(screen.getByText('2010-12-01 to 2011-12-09')).toBeTruthy()
+    expect(screen.getByText('2010-12-01 sampai 2011-12-09')).toBeTruthy()
     expect(screen.queryByText('12,345')).toBeNull()
   })
 
   it('searches mapped columns and expands their details', async () => {
     render(<DataQualityPage service={service(Promise.resolve(snapshot))} />)
     await screen.findByText('Tersedia')
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search columns' }), { target: { value: 'invoice' } })
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Cari kolom' }), { target: { value: 'invoice' } })
     expect(screen.getAllByText('Invoice').length).toBeGreaterThanOrEqual(2)
     expect(screen.queryByText('Customer ID')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'View Invoice details' }))
-    expect(screen.getByText('Preserved as an identifier.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Lihat detail Invoice' }))
+    expect(screen.getByText('Dipertahankan sebagai pengenal.')).toBeTruthy()
   })
 
   it('expands indicator and preprocessing details without treating categories as severity', async () => {
     render(<DataQualityPage service={service(Promise.resolve(snapshot))} />)
     await screen.findByText('Tersedia')
-    fireEvent.click(screen.getByRole('button', { name: 'Lihat rincian: Missing values' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Lihat rincian: Nilai kosong' }))
     expect(screen.getByText('Four cells are reported as missing.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Lihat aturan Returns' }))
     expect(screen.getByText('Return policy awaits confirmation.')).toBeTruthy()
@@ -58,7 +70,7 @@ describe('Data Status / Quality page', () => {
   it('shows backend warnings and a selected chart category detail', async () => {
     render(<DataQualityPage service={service(Promise.resolve(snapshot))} />)
     expect(await screen.findByText('Missing cells reported')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Missing values, 4 findings' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Missing values, 4 temuan' }))
     expect(screen.getByText('Four cells')).toBeTruthy()
   })
 
@@ -74,12 +86,57 @@ describe('Data Status / Quality page', () => {
   it('describes missing API configuration as unconnected, not a failed dataset read', async () => {
     const missingConfig = service(Promise.reject(new DataQualityConfigurationError('Set VITE_API_BASE_URL before connecting.')))
     render(<DataQualityPage service={missingConfig} />)
-    await screen.findByText('Belum terhubung')
+    await screen.findAllByText('Belum tersedia')
     const status = document.querySelector('.connection-banner')!
-    expect(status.textContent).toContain('Belum terhubung')
+    expect(status.textContent).toContain('Belum tersedia')
     expect(status.textContent).toContain('Layanan belum tersedia saat ini.')
     expect(status.textContent).not.toContain('VITE_API_BASE_URL')
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.queryByText('Profil dataset gagal dibaca')).toBeNull()
+  })
+
+  it('switches column table, insights, findings, audit, and warnings between Indonesian and English', async () => {
+    const richSnapshot: DataQualitySnapshot = {
+      ...snapshot,
+      columns: [
+        { sourceName: 'Invoice', conceptualName: 'Invoice', detectedType: 'string', role: 'identifier', validationStatus: 'passed', details: 'Retail transaction invoice identifier.' },
+        { sourceName: null, conceptualName: 'Customer ID', role: 'Customer identifier', validationStatus: 'pending' },
+      ],
+      cleaningAudit: {
+        rowCounts: { before: 100, retained: 90, excluded: 10 },
+        exclusionReasons: [{ reason: "Cancellation invoices (prefixed with 'C')", affectedRows: 10 }],
+        rules: [{ id: 'RULE-01', topic: 'Cancellation Handling', description: "Exclude invoice transactions prefixed with 'C' from gross sales metrics.", impact: 'Prevents distortion of sales volume and revenue.', affectedRows: 10, status: 'executed' }],
+      },
+      warnings: [{ title: 'Anonymous Transaction Data', impact: 'There are 5 transaction rows without a Customer ID.', action: 'Aggregate sales metrics include these transactions, whereas RFM covers only 50 identified customers.', affectedRows: 5 }],
+    }
+
+    window.localStorage.setItem('cuslytics.language', 'id')
+    render(
+      <LanguageProvider>
+        <LanguageSwitchHarness serviceInstance={service(Promise.resolve(richSnapshot))} />
+      </LanguageProvider>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Struktur dan validasi kolom' })).toBeTruthy()
+    expect(screen.getByText('Teks (string)')).toBeTruthy()
+    expect(screen.getByText('Pengenal (identifier)')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Wawasan kualitas data' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Temuan menurut kategori' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Audit pembersihan & prapemrosesan' })).toBeTruthy()
+    expect(screen.getByText('Penanganan Pembatalan')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Validasi & peringatan' })).toBeTruthy()
+    expect(screen.getByText('Data Transaksi Anonim')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle language' }))
+
+    expect(await screen.findByRole('heading', { name: 'Column structure and validation' })).toBeTruthy()
+    expect(screen.getByText('String')).toBeTruthy()
+    expect(screen.getByText('Identifier')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Data quality insights' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Findings by category' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Cleaning & preprocessing audit' })).toBeTruthy()
+    expect(screen.getByText('Cancellation Handling')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Validation & warnings' })).toBeTruthy()
+    expect(screen.getByText('Anonymous Transaction Data')).toBeTruthy()
   })
 })

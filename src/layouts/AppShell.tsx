@@ -3,8 +3,10 @@ import type { ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Header } from './Header'
 import { Sidebar } from './Sidebar'
+import { useLanguage } from '../contexts/useLanguage'
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const { t } = useLanguage()
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpenForPath, setMobileOpenForPath] = useState<string | null>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
@@ -47,7 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className={`app-frame${collapsed ? ' sidebar-collapsed' : ''}`}>
-      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <a className="skip-link" href="#main-content">{t('common.skipToContent')}</a>
       <Sidebar collapsed={collapsed} mobileOpen={mobileOpen} onCollapse={() => setCollapsed((value) => !value)} onNavigate={closeNavigation} />
       <div className="app-main">
         <Header mobileOpen={mobileOpen} menuButtonRef={menuButtonRef} onOpenNavigation={() => setMobileOpenForPath(pathname)} />

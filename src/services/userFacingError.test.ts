@@ -11,7 +11,7 @@ describe('getUserFacingError', () => {
 
   it('recognizes unavailable services and transport failures', () => {
     expect(getUserFacingError(Object.assign(new Error('internal'), { name: 'ActionCenterConfigurationError' }))).toBe('Layanan belum tersedia saat ini.')
-    expect(getUserFacingError(Object.assign(new Error('internal'), { code: 'TIMEOUT' }))).toBe('Permintaan membutuhkan waktu terlalu lama.')
+    expect(getUserFacingError(Object.assign(new Error('internal'), { code: 'TIMEOUT' }))).toBe('Prosesnya membutuhkan waktu terlalu lama.')
     expect(getUserFacingError(Object.assign(new Error('internal'), { code: 'NETWORK_ERROR' }))).toBe('Tidak dapat terhubung ke layanan. Periksa koneksi internet Anda.')
   })
 

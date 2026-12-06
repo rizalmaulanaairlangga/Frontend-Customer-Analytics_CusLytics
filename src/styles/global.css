@@ -30,7 +30,21 @@ h1, h2, h3 { color: var(--navy-950); }
 @keyframes chart-reveal { to { clip-path: inset(-14px -14px -14px -14px); } }
 @media (prefers-reduced-motion: reduce) { .chart-reveal .recharts-area, .chart-reveal .recharts-line { clip-path: none; animation: none; } }
 
-::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* Selama animasi gelombang tema, matikan transisi warna agar tidak repaint setiap frame. */
+html.theme-switching .app-sidebar,
+html.theme-switching .topbar,
+html.theme-switching .navigation-link,
+html.theme-switching .sidebar-edge-toggle {
+  transition: none !important;
+}
+
+/* Matikan fade default browser pada root view transition. Gelombang tetap dijalankan
+   lewat root.animate() di JavaScript, sehingga tidak terpengaruh aturan ini. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
 ::view-transition-old(root) { z-index: 1; }
 ::view-transition-new(root) { z-index: 2; will-change: clip-path; }
 
@@ -55,3 +69,17 @@ h1, h2, h3 { color: var(--navy-950); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* Guest login */
+.login-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--bg-canvas); }
+.login-card { width: min(100%, 520px); background: var(--bg-raised); border: 1px solid var(--border); border-radius: 16px; padding: 28px; box-shadow: var(--shadow-md); }
+.login-eyebrow { margin: 0 0 8px; color: var(--primary); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.login-card h1 { margin: 0 0 10px; font-size: 28px; line-height: 1.2; }
+.login-copy { margin: 0 0 18px; color: var(--text-muted); }
+.login-warning { border: 1px solid #f0d9a8; background: #fff9eb; color: #6a4a00; border-radius: 12px; padding: 14px 16px; margin: 0 0 18px; }
+.login-warning strong { display: block; margin-bottom: 6px; color: #5a3d00; }
+.login-warning p { margin: 0; font-size: 14px; line-height: 1.6; }
+.login-error { margin: 0 0 12px; color: #b42318; font-size: 14px; }
+.login-submit { width: 100%; justify-content: center; }
+:root[data-theme="dark"] .login-warning { border-color: #5a4a2a; background: #2a2418; color: #f3ddb0; }
+:root[data-theme="dark"] .login-warning strong { color: #ffe7a8; }

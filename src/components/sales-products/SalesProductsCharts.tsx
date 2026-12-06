@@ -7,14 +7,15 @@ import { BarFill } from '../ui/BarFill'
 import { getItemColor, getMetricColor } from '../../constants/metricColors'
 import { Select } from '../ui/Select'
 import { useAfterReveal } from '../../hooks/useAfterReveal'
+import { useLanguage } from '../../contexts/useLanguage'
 
 export type ProductMetric = 'salesValue' | 'unitsSold'
 export type TrendMetric = 'uniqueInvoices' | 'unitsSold'
 
-function formatValue(value: number, currencyCode?: string): string {
+function formatValue(value: number, locale: string, currencyCode?: string): string {
   return currencyCode
-    ? formatCurrency(value, currencyCode)
-    : formatNumber(value, { maximumFractionDigits: 0 })
+    ? formatCurrency(value, currencyCode, 2, locale)
+    : formatNumber(value, { maximumFractionDigits: 0 }, locale)
 }
 
 function RankingRows<T extends { id: string; label: string; value: number }>({
@@ -50,21 +51,22 @@ export function ProductRanking({
   products: ProductRank[]; metric: ProductMetric; count: 5 | 10; currencyCode?: string; selectedId?: string
   onMetricChange: (metric: ProductMetric) => void; onCountChange: (count: 5 | 10) => void; onSelect: (id: string) => void
 }) {
+  const { t, locale } = useLanguage()
   const ranked = [...products].sort((a, b) => b[metric] - a[metric]).slice(0, count)
   return (
     <section className="panel intelligence-panel" aria-labelledby="product-ranking-title">
       <div className="panel-heading intelligence-panel-heading">
-        <div className="chart-title-inline"><h2 id="product-ranking-title">Product ranking</h2><InfoTip label="Transaction value information">Transaction value is not profit.</InfoTip></div>
+        <div className="chart-title-inline"><h2 id="product-ranking-title">{t('sales.productRankingTitle')}</h2><InfoTip label={t('dashboard.salesInfoLabel')}>{t('dashboard.salesNotProfit')}</InfoTip></div>
         <div className="intelligence-controls">
-          <div className="segmented-control" role="group" aria-label="Product ranking metric">
-            <button type="button" aria-pressed={metric === 'salesValue'} onClick={() => onMetricChange('salesValue')}>Transaction Value</button>
-            <button type="button" aria-pressed={metric === 'unitsSold'} onClick={() => onMetricChange('unitsSold')}>Units Sold</button>
+          <div className="segmented-control" role="group" aria-label={t('sales.productRankingAria')}>
+            <button type="button" aria-pressed={metric === 'salesValue'} onClick={() => onMetricChange('salesValue')}>{t('sales.kpiSalesValue')}</button>
+            <button type="button" aria-pressed={metric === 'unitsSold'} onClick={() => onMetricChange('unitsSold')}>{t('sales.kpiUnits')}</button>
           </div>
-          <label className="compact-select"><span className="sr-only">Products in ranking</span><Select value={String(count)} onChange={(value) => onCountChange(Number(value) as 5 | 10)}><option value={5}>Top 5</option><option value={10}>Top 10</option></Select></label>
+          <label className="compact-select"><span className="sr-only">{t('sales.productCountAria')}</span><Select value={String(count)} onChange={(value) => onCountChange(Number(value) as 5 | 10)}><option value={5}>{t('sales.topN', { count: 5 })}</option><option value={10}>{t('sales.topN', { count: 10 })}</option></Select></label>
         </div>
       </div>
-      <p className="panel-subtitle">Pilih produk untuk memfilter baris tabel.</p>
-      {ranked.length ? <RankingRows items={ranked.map((product) => ({ id: product.productId, label: `${product.productId} · ${product.description}`, value: product[metric] }))} accent="violet" replayKey={`${metric}-${count}-${ranked.map((product) => `${product.productId}:${product[metric]}`).join('|')}`} selectedId={selectedId} onSelect={onSelect} format={(value) => metric === 'salesValue' ? formatValue(value, currencyCode) : formatValue(value)} /> : <p className="intelligence-empty">Product ranking is not available for this filter.</p>}
+      <p className="panel-subtitle">{t('sales.selectProductNote')}</p>
+      {ranked.length ? <RankingRows items={ranked.map((product) => ({ id: product.productId, label: `${product.productId} · ${product.description}`, value: product[metric] }))} accent="violet" replayKey={`${metric}-${count}-${ranked.map((product) => `${product.productId}:${product[metric]}`).join('|')}`} selectedId={selectedId} onSelect={onSelect} format={(value) => metric === 'salesValue' ? formatValue(value, locale, currencyCode) : formatValue(value, locale)} /> : <p className="intelligence-empty">{t('sales.noProductRanking')}</p>}
     </section>
   )
 }
@@ -72,12 +74,13 @@ export function ProductRanking({
 export function CountryRanking({ countries, currencyCode }: {
   countries?: CountryRank[]; currencyCode?: string
 }) {
+  const { t, locale } = useLanguage()
   const ranked = [...(countries ?? [])].sort((a, b) => b.transactionValue - a.transactionValue)
   return (
     <section className="panel country-panel" aria-labelledby="country-ranking-title">
-      <div className="panel-heading"><div className="chart-title-inline"><h2 id="country-ranking-title">Sales by Country</h2><InfoTip label="Transaction value information">Transaction value is not profit.</InfoTip></div></div>
-      <p className="panel-subtitle">Ranked by transaction value.</p>
-      {ranked.length ? <RankingRows items={ranked.map((item) => ({ id: item.country, label: `${item.country}${item.uniqueInvoices == null ? '' : ` · ${formatValue(item.uniqueInvoices)} invoices`}`, value: item.transactionValue }))} accent="coral" replayKey={ranked.map((item) => `${item.country}:${item.transactionValue}`).join('|')} format={(value) => formatValue(value, currencyCode)} interactive={false} /> : <p className="intelligence-empty">Country aggregates are not available from the connected source.</p>}
+      <div className="panel-heading"><div className="chart-title-inline"><h2 id="country-ranking-title">{t('sales.countryRankingTitle')}</h2><InfoTip label={t('dashboard.salesInfoLabel')}>{t('dashboard.salesNotProfit')}</InfoTip></div></div>
+      <p className="panel-subtitle">{t('sales.countryRankingNote')}</p>
+      {ranked.length ? <RankingRows items={ranked.map((item) => ({ id: item.country, label: `${item.country}${item.uniqueInvoices == null ? '' : ` · ${t('sales.countryInvoices', { count: formatValue(item.uniqueInvoices, locale) })}`}`, value: item.transactionValue }))} accent="coral" replayKey={ranked.map((item) => `${item.country}:${item.transactionValue}`).join('|')} format={(value) => formatValue(value, locale, currencyCode)} interactive={false} /> : <p className="intelligence-empty">{t('sales.noCountryAggregates')}</p>}
     </section>
   )
 }
@@ -85,31 +88,33 @@ export function CountryRanking({ countries, currencyCode }: {
 export function InvoiceUnitsTrend({ data, metric, interval, onMetricChange }: {
   data: TrendPoint[]; metric: TrendMetric; interval: string; onMetricChange: (metric: TrendMetric) => void
 }) {
+  const { t, locale } = useLanguage()
   const chartRef = useRef<HTMLDivElement>(null)
   const ready = useAfterReveal(chartRef)
   const available = data.length > 0 && data.every((point) => typeof point[metric] === 'number' && Number.isFinite(point[metric]))
-  const title = metric === 'uniqueInvoices' ? 'Invoice trend' : 'Units trend'
+  const title = metric === 'uniqueInvoices' ? t('sales.invoiceTrendTitle') : t('sales.unitTrendTitle')
+  const unitWord = metric === 'uniqueInvoices' ? t('sales.invoiceUnit') : t('sales.unitWord')
   return (
-    <section className="panel aux-trend-panel" aria-labelledby="invoice-units-title" aria-label="Invoice and units trend">
+    <section className="panel aux-trend-panel" aria-labelledby="invoice-units-title" aria-label={t('sales.invoiceUnitsAria')}>
       <div className="panel-heading trend-heading">
-        <div><h2 id="invoice-units-title">Invoice &amp; Units Trend</h2></div>
-        <label className="compact-select"><span className="sr-only">Show invoice or unit trend</span><Select value={metric} onChange={(value) => onMetricChange(value as TrendMetric)}><option value="uniqueInvoices">Unique invoices</option><option value="unitsSold">Units sold</option></Select></label>
+        <div><h2 id="invoice-units-title">{t('sales.invoiceUnitsTitle')}</h2></div>
+        <label className="compact-select"><span className="sr-only">{t('sales.invoiceUnitsToggleAria')}</span><Select value={metric} onChange={(value) => onMetricChange(value as TrendMetric)}><option value="uniqueInvoices">{t('sales.kpiInvoices')}</option><option value="unitsSold">{t('sales.kpiUnits')}</option></Select></label>
       </div>
       <div ref={chartRef} key={`${interval}-${metric}-${data.length}-${JSON.stringify(data[0])}-${JSON.stringify(data[data.length - 1])}`} className={`trend-chart auxiliary-trend-chart chart-reveal${ready ? ' is-ready' : ''}`} data-ready={ready ? 'true' : undefined} aria-label={`${title} chart`}>
-        {!available ? <p className="chart-empty">{metric === 'uniqueInvoices' ? 'Invoice trend is not available from the connected source.' : 'Units trend is not available from the connected source.'}</p> : (
+        {!available ? <p className="chart-empty">{metric === 'uniqueInvoices' ? t('sales.noInvoiceTrend') : t('sales.noUnitTrend')}</p> : (
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data} margin={{ top: 12, right: 8, left: 4, bottom: 12 }}>
               <defs><linearGradient id="volumeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={getMetricColor(metric)} stopOpacity={0.28} /><stop offset="100%" stopColor={getMetricColor(metric)} stopOpacity={0} /></linearGradient></defs>
               <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
               <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: 'var(--text-muted)', fontSize: 12 }} tickMargin={12} />
               <YAxis tickLine={false} axisLine={false} tick={{ fill: 'var(--text-muted)', fontSize: 12 }} width={48} />
-              <Tooltip cursor={{ stroke: 'var(--chart-cursor)', strokeDasharray: '4 4' }} content={({ active, payload, label }) => active && payload?.length ? <div className="chart-tooltip"><span>{label}</span><strong>{formatNumber(Number(payload[0].value))} {metric === 'uniqueInvoices' ? 'invoices' : 'units'}</strong></div> : null} />
-              <Area type="monotone" dataKey={metric} name={metric === 'uniqueInvoices' ? 'Unique invoices' : 'Units sold'} stroke={getMetricColor(metric)} strokeWidth={2} fill="url(#volumeFill)" dot={false} activeDot={{ r: 5, stroke: 'var(--bg-surface)', strokeWidth: 2 }} isAnimationActive={false} />
+              <Tooltip cursor={{ stroke: 'var(--chart-cursor)', strokeDasharray: '4 4' }} content={({ active, payload, label }) => active && payload?.length ? <div className="chart-tooltip"><span>{label}</span><strong>{formatNumber(Number(payload[0].value), undefined, locale)} {unitWord}</strong></div> : null} />
+              <Area type="monotone" dataKey={metric} name={metric === 'uniqueInvoices' ? t('sales.kpiInvoices') : t('sales.kpiUnits')} stroke={getMetricColor(metric)} strokeWidth={2} fill="url(#volumeFill)" dot={false} activeDot={{ r: 5, stroke: 'var(--bg-surface)', strokeWidth: 2 }} isAnimationActive={false} />
             </AreaChart>
           </ResponsiveContainer>
         )}
       </div>
-      {available && <ul className="sr-only" aria-label={`${title} values`}>{data.map((point) => <li key={point.period}>{point.label}: {formatNumber(point[metric] as number)} {metric === 'uniqueInvoices' ? 'invoices' : 'units'}</li>)}</ul>}
+      {available && <ul className="sr-only" aria-label={`${title} values`}>{data.map((point) => <li key={point.period}>{point.label}: {formatNumber(point[metric] as number, undefined, locale)} {unitWord}</li>)}</ul>}
     </section>
   )
 }

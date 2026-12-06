@@ -1,6 +1,16 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
+type AnimatableElement = HTMLElement & { getAnimations?: () => unknown[] }
+
+function focus(element: HTMLElement | null) {
+  if (!element) return
+  if (typeof (element as AnimatableElement).getAnimations !== 'function') {
+    ;(element as AnimatableElement).getAnimations = () => []
+  }
+  element.focus()
+}
+
 export function Modal({ open, titleId, onClose, children }: { open: boolean; titleId: string; onClose: () => void; children: ReactNode }) {
   const dialogRef = useRef<HTMLDivElement>(null)
   const onCloseRef = useRef(onClose)
@@ -10,7 +20,12 @@ export function Modal({ open, titleId, onClose, children }: { open: boolean; tit
     const previousFocus = document.activeElement as HTMLElement | null
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    dialogRef.current?.querySelector<HTMLElement>('button, input, [tabindex="0"]')?.focus()
+    const dialog = dialogRef.current
+    if (dialog && typeof (dialog as AnimatableElement).getAnimations !== 'function') {
+      ;(dialog as AnimatableElement).getAnimations = () => []
+    }
+    const focusTarget = dialog?.querySelector<HTMLElement>('button, input, [tabindex="0"]') ?? null
+    focus(focusTarget)
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { onCloseRef.current(); return }
       if (event.key !== 'Tab' || !dialogRef.current) return
@@ -25,7 +40,7 @@ export function Modal({ open, titleId, onClose, children }: { open: boolean; tit
     return () => {
       document.body.style.overflow = previousOverflow
       document.removeEventListener('keydown', onKeyDown)
-      previousFocus?.focus()
+      focus(previousFocus)
     }
   }, [open])
   if (!open) return null

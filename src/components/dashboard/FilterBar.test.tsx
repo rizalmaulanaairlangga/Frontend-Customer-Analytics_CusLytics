@@ -17,10 +17,11 @@ describe('FilterBar', () => {
     const onApply = vi.fn()
     render(<ControlledFilterBar onApply={onApply} />)
 
-    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2025-01-01' } })
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2025-01-31' } })
-    fireEvent.change(screen.getByLabelText('Country'), { target: { value: 'United Kingdom' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }))
+    fireEvent.change(screen.getByLabelText('Tanggal mulai'), { target: { value: '2025-01-01' } })
+    fireEvent.change(screen.getByLabelText('Tanggal selesai'), { target: { value: '2025-01-31' } })
+    fireEvent.click(screen.getByLabelText('Negara'))
+    fireEvent.click(screen.getByRole('option', { name: 'United Kingdom' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Terapkan filter' }))
 
     expect(onApply).toHaveBeenCalledWith({ startDate: '2025-01-01', endDate: '2025-01-31', country: 'United Kingdom' })
   })
@@ -29,7 +30,7 @@ describe('FilterBar', () => {
     const onApply = vi.fn()
     render(<ControlledFilterBar value={{ startDate: '2025-01-01', endDate: '2025-01-31', country: 'United Kingdom' }} onApply={onApply} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Atur ulang filter' }))
 
     expect(onApply).toHaveBeenCalledWith(initial)
   })

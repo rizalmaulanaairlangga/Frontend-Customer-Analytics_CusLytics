@@ -102,7 +102,11 @@ export function createApiModelEvaluationService(
     async getEvaluation(experimentId: string, signal) {
       if (!baseUrl.trim()) throw new ModelEvaluationConfigurationError('Set VITE_API_BASE_URL before connecting to Model Evaluation.')
       if (!evaluationPath.trim()) throw new ModelEvaluationConfigurationError('Model Evaluation path is not configured. Confirm the backend contract and set VITE_MODEL_EVALUATION_RESOURCE_PATH.')
-      const snapshot = parseModelEvaluation(await request(evaluationPath, baseUrl, { experimentId }, signal ? { signal } : undefined))
+      const trimmedPath = evaluationPath.replace(/\/+$/, '')
+      const isLatestPath = /\/latest$/i.test(trimmedPath)
+      const requestPath = isLatestPath ? trimmedPath.replace(/\/latest$/i, `/${encodeURIComponent(experimentId)}`) : evaluationPath
+      const query = isLatestPath ? undefined : { experimentId }
+      const snapshot = parseModelEvaluation(await request(requestPath, baseUrl, query, signal ? { signal } : undefined))
       if (snapshot.experiment.id !== experimentId) throw new Error('The evaluation response does not match the selected experiment ID.')
       return snapshot
     },

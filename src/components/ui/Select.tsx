@@ -2,6 +2,7 @@ import { Children, isValidElement, useEffect, useId, useRef, useState, type Keyb
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown } from 'lucide-react'
 import { useAnchoredPopup } from './useAnchoredPopup'
+import { useLanguage } from '../../contexts/useLanguage'
 
 function optionText(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node)
@@ -29,7 +30,9 @@ interface SelectProps {
   placeholder?: string
 }
 
-export function Select({ value, onChange, options: providedOptions, children, id, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, disabled, className = '', placeholder = 'Select an option' }: SelectProps) {
+export function Select({ value, onChange, options: providedOptions, children, id, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, disabled, className = '', placeholder }: SelectProps) {
+  const { t } = useLanguage()
+  const resolvedPlaceholder = placeholder ?? t('common.selectOption')
   const generatedId = useId()
   const listId = `${id ?? generatedId}-listbox`
   const options = providedOptions ?? Children.toArray(children).flatMap((child) => {
@@ -47,7 +50,7 @@ export function Select({ value, onChange, options: providedOptions, children, id
   const { triggerRef, popupRef, popupStyle } = useAnchoredPopup(open, close)
   useEffect(() => {
     if (!open || !activeValue) return
-    document.getElementById(`${listId}-${encodeURIComponent(activeValue)}`)?.scrollIntoView({ block: 'nearest' })
+    document.getElementById(`${listId}-${encodeURIComponent(activeValue)}`)?.scrollIntoView?.({ block: 'nearest' })
   }, [activeValue, listId, open])
   const setTriggerRef = (node: HTMLButtonElement | null) => {
     triggerElement.current = node
@@ -95,7 +98,7 @@ export function Select({ value, onChange, options: providedOptions, children, id
 
   return <div className={`ui-select ${className}`.trim()}>
     <button ref={setTriggerRef} id={id} type="button" role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={listId} aria-activedescendant={open && activeValue ? optionId(activeValue) : undefined} aria-label={ariaLabel} aria-labelledby={labelledBy} disabled={disabled} className="ui-select-trigger" onClick={() => open ? close() : show()} onKeyDown={onKeyDown}>
-      <span className="ui-select-value">{selected?.label ?? placeholder}</span><ChevronDown className={`ui-select-chevron${open ? ' is-open' : ''}`} size={16} aria-hidden="true" />
+      <span className="ui-select-value">{selected?.label ?? resolvedPlaceholder}</span><ChevronDown className={`ui-select-chevron${open ? ' is-open' : ''}`} size={16} aria-hidden="true" />
     </button>
     {open && createPortal(<div ref={popupRef} data-modal-portal="true" id={listId} role="listbox" aria-labelledby={labelledBy} className="ui-select-popup" style={popupStyle}>
       {options.map((option) => <button key={option.value} id={optionId(option.value)} type="button" role="option" aria-selected={option.value === value} aria-disabled={option.disabled || undefined} disabled={option.disabled} className={`ui-select-option${option.value === activeValue ? ' is-active' : ''}${option.value === value ? ' is-selected' : ''}`} onMouseEnter={() => setActiveValue(option.value)} onClick={() => choose(option)}><span>{option.label}</span>{option.value === value && <Check size={15} aria-hidden="true" />}</button>)}

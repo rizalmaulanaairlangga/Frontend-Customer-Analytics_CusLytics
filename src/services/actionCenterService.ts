@@ -17,6 +17,18 @@ function isOptionalText(value: unknown): boolean {
   return value === undefined || value === null || typeof value === 'string'
 }
 
+function isNonEmptyText(value: unknown): boolean {
+  return typeof value === 'string' && value.trim().length > 0
+}
+
+function hasTextOrCode(text: unknown, code: unknown): boolean {
+  return isNonEmptyText(text) || isNonEmptyText(code)
+}
+
+function isOptionalParams(value: unknown): boolean {
+  return value === undefined || value === null || isRecord(value)
+}
+
 function isOptionalNumber(value: unknown): boolean {
   return value === undefined || value === null || (typeof value === 'number' && Number.isFinite(value))
 }
@@ -26,7 +38,7 @@ function isPeriod(value: unknown): value is ActionCenterPeriod {
 }
 
 function isEvidenceMetric(value: unknown): boolean {
-  return isRecord(value) && isOptionalNumber(value.value) && isOptionalText(value.unit) && isOptionalText(value.source)
+  return isRecord(value) && isOptionalNumber(value.value) && isOptionalText(value.unit) && isOptionalText(value.unitCode) && isOptionalText(value.source) && isOptionalText(value.sourceCode)
 }
 
 function isEvidence(value: unknown): value is ActionCenterEvidence {
@@ -37,7 +49,11 @@ function isEvidence(value: unknown): value is ActionCenterEvidence {
     isOptionalText(value.cluster.experimentId))
   const validCustomerCount = value.customersAnalyzed === undefined || value.customersAnalyzed === null || (Number.isInteger(value.customersAnalyzed) && (value.customersAnalyzed as number) >= 0)
   return ['recency', 'frequency', 'monetary'].every((metric) => value[metric] === undefined || value[metric] === null || isEvidenceMetric(value[metric])) &&
-    validCluster && (value.analysisPeriod === undefined || value.analysisPeriod === null || isPeriod(value.analysisPeriod)) && validCustomerCount && isOptionalText(value.sourceLabel)
+    validCluster && (value.analysisPeriod === undefined || value.analysisPeriod === null || isPeriod(value.analysisPeriod)) && validCustomerCount && isOptionalText(value.sourceLabel) && isOptionalText(value.sourceLabelCode)
+}
+
+function isLimitationCodeItem(value: unknown): boolean {
+  return typeof value === 'string' || (isRecord(value) && isNonEmptyText(value.code) && isOptionalParams(value.params))
 }
 
 function isRecommendation(value: unknown): value is ActionRecommendation {
@@ -46,10 +62,19 @@ function isRecommendation(value: unknown): value is ActionRecommendation {
   const validSource = ['rfm', 'cluster', 'product'].includes(String(value.source))
   const validCreatedAt = isOptionalText(value.createdAt)
   const validLimitations = value.limitations === undefined || value.limitations === null || (Array.isArray(value.limitations) && value.limitations.every((item) => typeof item === 'string'))
+  const validLimitationCodes = value.limitationCodes === undefined || value.limitationCodes === null || (Array.isArray(value.limitationCodes) && value.limitationCodes.every(isLimitationCodeItem))
   const validCustomers = value.customerIds === undefined || value.customerIds === null || (Array.isArray(value.customerIds) && value.customerIds.every((item) => typeof item === 'string'))
-  return typeof value.id === 'string' && value.id.trim().length > 0 && typeof value.title === 'string' && value.title.trim().length > 0 && validCategory && validSource &&
-    typeof value.finding === 'string' && value.finding.trim().length > 0 && isOptionalText(value.interpretation) && typeof value.reasoning === 'string' && value.reasoning.trim().length > 0 && isOptionalText(value.ruleReference) &&
-    typeof value.suggestedAction === 'string' && value.suggestedAction.trim().length > 0 && validLimitations && isEvidence(value.evidence) && isOptionalText(value.segment) && validCustomers && validCreatedAt
+  return isNonEmptyText(value.id) &&
+    hasTextOrCode(value.title, value.titleCode) && isOptionalText(value.title) && isOptionalText(value.titleCode) && isOptionalParams(value.titleParams) &&
+    validCategory && validSource &&
+    hasTextOrCode(value.finding, value.findingCode) && isOptionalText(value.finding) && isOptionalText(value.findingCode) && isOptionalParams(value.findingParams) &&
+    isOptionalText(value.interpretation) && isOptionalText(value.interpretationCode) && isOptionalParams(value.interpretationParams) &&
+    hasTextOrCode(value.reasoning, value.reasoningCode) && isOptionalText(value.reasoning) && isOptionalText(value.reasoningCode) && isOptionalParams(value.reasoningParams) &&
+    isOptionalText(value.ruleReference) && isOptionalText(value.ruleReferenceCode) && isOptionalParams(value.ruleReferenceParams) &&
+    hasTextOrCode(value.suggestedAction, value.suggestedActionCode) && isOptionalText(value.suggestedAction) && isOptionalText(value.suggestedActionCode) && isOptionalParams(value.suggestedActionParams) &&
+    validLimitations && validLimitationCodes && isEvidence(value.evidence) &&
+    isOptionalText(value.segment) && isOptionalText(value.segmentCode) && isOptionalParams(value.segmentParams) &&
+    validCustomers && validCreatedAt
 }
 
 export function parseActionCenterSnapshot(value: unknown): ActionCenterSnapshot {
@@ -59,7 +84,7 @@ export function parseActionCenterSnapshot(value: unknown): ActionCenterSnapshot 
   const validStatus = value.dataStatus === undefined || value.dataStatus === null || ['available', 'partial', 'unavailable'].includes(String(value.dataStatus))
   const validPeriod = value.analysisPeriod === undefined || value.analysisPeriod === null || isPeriod(value.analysisPeriod)
   const ids = value.recommendations.map((recommendation) => recommendation.id)
-  if (!validStatus || !validPeriod || !isOptionalText(value.sourceLabel) || new Set(ids).size !== ids.length) {
+  if (!validStatus || !validPeriod || !isOptionalText(value.sourceLabel) || !isOptionalText(value.sourceLabelCode) || new Set(ids).size !== ids.length) {
     throw new Error('The Action Center recommendation response is missing required fields. Confirm the backend contract.')
   }
   return value as unknown as ActionCenterSnapshot

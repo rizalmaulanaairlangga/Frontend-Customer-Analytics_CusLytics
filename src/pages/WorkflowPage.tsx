@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useLanguage } from '../contexts/useLanguage'
 import { ArrowLeft, ArrowRight, Database, FileCheck2, FlaskConical, Lightbulb, PieChart, ShoppingBag, UsersRound } from 'lucide-react'
 import { useStepIndicator } from '../hooks/useStepIndicator'
 import { defaultDatasetId, navigationItems } from '../layouts/navigation'
@@ -23,13 +24,13 @@ interface BackendDatasetStatus {
 }
 
 const workflowSteps = [
-  { id: 'quality', label: 'Data status', shortLabel: 'Status', icon: FileCheck2 },
-  { id: 'sales', label: 'Sales & products', shortLabel: 'Sales', icon: ShoppingBag },
-  { id: 'customers', label: 'Customer RFM', shortLabel: 'Customers', icon: UsersRound },
-  { id: 'segmentation', label: 'Segmentation', shortLabel: 'K-Means', icon: FlaskConical },
-  { id: 'evaluation', label: 'Evaluation', shortLabel: 'Evaluation', icon: PieChart },
-  { id: 'actions', label: 'Recommendations', shortLabel: 'Actions', icon: Lightbulb },
-  { id: 'reports', label: 'Report', shortLabel: 'Report', icon: FileCheck2 },
+  { id: 'quality', icon: FileCheck2 },
+  { id: 'sales', icon: ShoppingBag },
+  { id: 'customers', icon: UsersRound },
+  { id: 'segmentation', icon: FlaskConical },
+  { id: 'evaluation', icon: PieChart },
+  { id: 'actions', icon: Lightbulb },
+  { id: 'reports', icon: FileCheck2 },
 ] as const
 
 type WorkflowStepId = (typeof workflowSteps)[number]['id']
@@ -55,6 +56,7 @@ function WorkflowStage({ step, dataset }: { step: WorkflowStepId; dataset: strin
 }
 
 export function WorkflowPage() {
+  const { t } = useLanguage()
   const [searchParams, setSearchParams] = useSearchParams()
   const [datasetStatus, setDatasetStatus] = useState<BackendDatasetStatus | null>(null)
   const [statusError, setStatusError] = useState(false)
@@ -99,28 +101,29 @@ export function WorkflowPage() {
     <div className="workflow-page">
       <header className="workflow-heading">
         <div>
-          <p className="workflow-eyebrow">CUSLYTICS · GUIDED ANALYSIS</p>
-          <p className="workflow-heading-copy">Analyze the backend dataset directly from data quality through sales, RFM, segmentation, and reporting.</p>
+          <p className="workflow-eyebrow">{t('workflow.eyebrow')}</p>
+          <p className="workflow-heading-copy">{t('workflow.headingCopy')}</p>
         </div>
-        <span className="workflow-step-count">Step {currentIndex + 1} of {workflowSteps.length}</span>
+        <span className="workflow-step-count">{t('workflow.stepCount', { current: currentIndex + 1, total: workflowSteps.length })}</span>
       </header>
 
-      <nav ref={stepperRef} className="workflow-stepper" aria-label="Dataset analysis steps">
+      <nav ref={stepperRef} className="workflow-stepper" aria-label={t('workflow.stepperAria')}>
         <span className="workflow-stepper__indicator" aria-hidden="true" ref={stepperIndicatorRef} />
         {workflowSteps.map((step, index) => {
           const Icon = step.icon
           const isCurrent = currentStep === step.id
+          const label = t(`workflow.step.${step.id}.label`)
           return (
             <button
               className={`workflow-step${isCurrent ? ' is-current' : ''}`}
               key={step.id}
               type="button"
               aria-current={isCurrent ? 'step' : undefined}
-              aria-label={`Step ${index + 1}: ${step.label}`}
+              aria-label={t('workflow.stepAria', { index: index + 1, label })}
               onClick={() => changeStep(step.id)}
             >
               <span className="workflow-step-icon"><Icon size={15} aria-hidden="true" /></span>
-              <span className="workflow-step-label"><span>{String(index + 1).padStart(2, '0')}</span>{step.shortLabel}</span>
+              <span className="workflow-step-label"><span>{String(index + 1).padStart(2, '0')}</span>{t(`workflow.step.${step.id}.short`)}</span>
             </button>
           )
         })}
@@ -131,10 +134,10 @@ export function WorkflowPage() {
         <span>
           <strong>{activeDataset}</strong>{' '}
           {datasetStatus?.status === 'ready'
-            ? `terhubung ke backend (${formatNumber(datasetStatus.cleanTransactionsCount ?? 0)} transaksi, ${formatNumber(datasetStatus.uniqueCustomersCount ?? 0)} pelanggan${datasetStatus.dateRange ? ` · ${datasetStatus.dateRange.start} – ${datasetStatus.dateRange.end}` : ''}).`
+            ? t('workflow.sourceReady', { transactions: formatNumber(datasetStatus.cleanTransactionsCount ?? 0), customers: formatNumber(datasetStatus.uniqueCustomersCount ?? 0), range: datasetStatus.dateRange ? ` · ${datasetStatus.dateRange.start} – ${datasetStatus.dateRange.end}` : '' })
             : statusError
-              ? 'gagal memeriksa status dataset di backend.'
-              : 'membaca dataset langsung dari backend.'}
+              ? t('workflow.sourceError')
+              : t('workflow.sourceLoading')}
         </span>
       </div>
 
@@ -142,14 +145,14 @@ export function WorkflowPage() {
         <WorkflowStage key={`${activeDataset}:${currentStep}`} step={currentStep} dataset={activeDataset} />
       </div>
 
-      <div className="workflow-controls" aria-label="Workflow navigation">
+      <div className="workflow-controls" aria-label={t('workflow.controlsAria')}>
         <button className="button button-secondary" type="button" onClick={() => changeStep(workflowSteps[currentIndex - 1]?.id ?? 'quality')} disabled={currentIndex === 0}>
-          <ArrowLeft size={15} aria-hidden="true" />Previous step
+          <ArrowLeft size={15} aria-hidden="true" />{t('workflow.previous')}
         </button>
-        <span>{workflowSteps[currentIndex].label}</span>
+        <span>{t(`workflow.step.${workflowSteps[currentIndex].id}.label`)}</span>
         {currentIndex < workflowSteps.length - 1 && (
           <button className="button button-primary" type="button" onClick={() => changeStep(workflowSteps[currentIndex + 1]?.id ?? 'reports')}>
-            Continue <ArrowRight size={15} aria-hidden="true" />
+            {t('workflow.next')} <ArrowRight size={15} aria-hidden="true" />
           </button>
         )}
       </div>

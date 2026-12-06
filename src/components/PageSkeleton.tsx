@@ -1,4 +1,5 @@
 import { Skeleton } from './Skeleton'
+import { useLanguage } from '../contexts/useLanguage'
 
 export type PageSkeletonVariant = 'overview' | 'sales' | 'customers' | 'quality' | 'ml' | 'evaluation' | 'actions' | 'reports'
 
@@ -20,13 +21,14 @@ const customersSkeleton = () => <>
     <div className="panel-heading"><Skeleton className="ps-customer-directory-title"/><Skeleton className="ps-customer-directory-action"/></div>
     <Skeleton className="ps-customer-directory-subtitle"/>
     <div className="customer-table-tools"><Skeleton className="ps-customer-search"/><Skeleton className="ps-customer-filter"/><Skeleton className="ps-customer-page-size"/></div>
-    <div className="customer-table-scroll"><table className="customer-table"><thead><tr>{count(6).map((index) => <th key={index}><Skeleton className="ps-customer-table-heading"/></th>)}</tr></thead><tbody>{count(6).map((row) => <tr key={row}>{count(6).map((column) => <td key={column}><Skeleton className="ps-customer-table-cell"/></td>)}</tr>)}</tbody></table></div>
+    <div className="customer-table-scroll"><table className="customer-table"><colgroup><col className="customer-col-id"/><col className="customer-col-recency"/><col className="customer-col-frequency"/><col className="customer-col-monetary"/><col className="customer-col-cluster"/><col className="customer-col-profile"/></colgroup><thead><tr>{count(6).map((index) => <th key={index}><Skeleton className="ps-customer-table-heading"/></th>)}</tr></thead><tbody>{count(6).map((row) => <tr key={row}>{count(6).map((column) => <td key={column}><Skeleton className="ps-customer-table-cell"/></td>)}</tr>)}</tbody></table></div>
     <div className="customer-table-footer"><Skeleton className="ps-customer-footer-copy"/><Skeleton className="ps-customer-footer-controls"/></div>
   </section>
 </>
 
 export function PageSkeleton({ variant, showHeader = false }: { variant: PageSkeletonVariant; showHeader?: boolean }) {
-  return <div className={`page-skeleton page-skeleton-${variant}`} aria-busy="true" role="status" aria-label={`Loading ${variant} content`}>
+  const { t } = useLanguage()
+  return <div className={`page-skeleton page-skeleton-${variant}`} aria-busy="true" role="status" aria-label={t('common.loadingContent')}>
     {showHeader && <><div className="page-skeleton-header"><Skeleton className="ps-title"/><Skeleton className="ps-subtitle"/></div><div className="page-skeleton-filters">{count(3).map((index) => <Skeleton className="ps-control" key={index}/>)}</div></>}
     {variant === 'overview' && <><div className="page-skeleton-kpis">{count(4).map(() => card('ps-kpi'))}</div>{card('ps-chart')}<div className="page-skeleton-columns">{card()}<div className="page-skeleton-card"><Skeleton className="ps-heading"/>{barRows(5)}</div></div></>}
     {variant === 'sales' && <><div className="page-skeleton-kpis">{count(4).map(() => card('ps-kpi'))}</div><div className="page-skeleton-columns">{card('ps-chart')}{card('ps-chart')}</div><div className="page-skeleton-columns"><div className="page-skeleton-card"><Skeleton className="ps-heading"/>{barRows(5)}</div>{card('ps-chart')}</div><div className="page-skeleton-card"><Skeleton className="ps-heading"/><div className="ps-table"><Skeleton className="ps-table-head"/>{count(8).map((index) => <Skeleton className="ps-table-row" key={index}/>)}</div></div>{card()}</>}

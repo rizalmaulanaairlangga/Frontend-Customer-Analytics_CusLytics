@@ -9,10 +9,10 @@ const demoSnapshot: DemoFixture = {
   filters: { startDate: '', endDate: '', country: '' },
   interval: 'month',
   metrics: {
-    salesValue: { value: 48210, definition: 'Sum of qualifying transaction values. This is not profit.' },
-    uniqueInvoices: { value: 1248, definition: 'Number of unique invoices that meet the backend inclusion rules.' },
-    unitsSold: { value: 18392, definition: 'Units from transactions that meet the backend inclusion rules.' },
-    identifiedCustomers: { value: 684, definition: 'Customers with a valid identifier under the backend eligibility rules.' },
+    salesValue: { value: 48210, definition: 'Jumlah nilai penjualan yang memenuhi syarat. Ini bukan laba.' },
+    uniqueInvoices: { value: 1248, definition: 'Jumlah invoice unik yang memenuhi syarat penyertaan.' },
+    unitsSold: { value: 18392, definition: 'Unit dari transaksi yang memenuhi syarat penyertaan.' },
+    identifiedCustomers: { value: 684, definition: 'Pelanggan dengan pengenal valid yang memenuhi syarat.' },
   },
   trend: [
     { period: '2025-01', label: 'Jan', salesValue: 12400, uniqueInvoices: 312, unitsSold: 4520 },
@@ -66,7 +66,7 @@ const demoSnapshot: DemoFixture = {
   customerSummary: {
     identifiedCustomers: 684,
     rfmStatus: 'pending',
-    rfmMessage: 'RFM results are not included in this demo fixture.',
+    rfmMessage: 'Hasil RFM tidak disertakan pada data demo ini.',
   },
   status: {},
 }
