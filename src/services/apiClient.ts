@@ -76,7 +76,7 @@ export async function getJson<T>(
   }
 
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(new DOMException('The request timed out.', 'TimeoutError')), options.timeoutMs ?? 12000)
+  const timeout = setTimeout(() => controller.abort(new DOMException('The request timed out.', 'TimeoutError')), options.timeoutMs ?? 60000)
   const abortFromCaller = () => controller.abort(options.signal?.reason)
   options.signal?.addEventListener('abort', abortFromCaller, { once: true })
 
@@ -113,7 +113,7 @@ export async function postJson<T>(
 
   const url = createUrl(path, baseUrl)
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(new DOMException('The request timed out.', 'TimeoutError')), options.timeoutMs ?? 12000)
+  const timeout = setTimeout(() => controller.abort(new DOMException('The request timed out.', 'TimeoutError')), options.timeoutMs ?? 60000)
   const abortFromCaller = () => controller.abort(options.signal?.reason)
   options.signal?.addEventListener('abort', abortFromCaller, { once: true })
 
