@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircle, CheckCircle2, Download } from 'lucide-react'
+import { AlertCircle, AlertTriangle, CheckCircle2, Download } from 'lucide-react'
 import { ReportTypeSelector } from '../components/reports/ReportTypeSelector'
 import { reportTypeOptions } from '../components/reports/reportOptions'
 import { ReportPreview } from '../components/reports/ReportPreview'
@@ -186,6 +186,7 @@ export function ReportsPage({ sources = reportSources, exportService = reportsEx
     ? analyticsView.data?.source === 'demo' ? 'Data demo' : analyticsView.data?.source === 'api' ? 'Analitik' : 'Sumber analitik'
     : reportType === 'customer-rfm' ? 'Analitik pelanggan' : isMlReport ? 'ML Studio dan Evaluasi Model' : 'Belum dipilih'
   const activeFilterCount = (isSalesReport ? Number(Boolean(startDate || endDate)) + Number(Boolean(country)) + Number(Boolean(reportType === 'product-performance' && rankingMetric !== 'salesValue')) : 0) + Number(Boolean(isMlReport && experimentId))
+  const needsTypeSelection = exportState === 'idle' && !reportType
 
   return <div className="page-content reports-page">
     <header className="page-heading reports-heading reveal reveal-0">      <div><h1>{t('reports.title')}</h1><p>{t('reports.description')}</p></div></header>
@@ -213,8 +214,8 @@ export function ReportsPage({ sources = reportSources, exportService = reportsEx
       {((isSalesReport && analyticsView.status === 'loading') || (reportType === 'customer-rfm' && customerView.status === 'loading') || (isMlReport && workspaceView.status === 'loading')) ? <PageSkeleton variant="reports" /> : <ReportPreview reportType={reportType} format={format} filters={reportFilters} rankingMetric={rankingMetric} analytics={analyticsView} customers={customerView} workspace={workspaceView} evaluation={evaluationView} experiment={successfulExperiments.find((item) => item.id === experimentId)}/>}
     </div>}
 
-    <section className={`reports-export-panel reveal reveal-5 ${exportState === 'failed' ? 'reports-export-error' : exportState === 'succeeded' ? 'reports-export-success' : ''}`} aria-label="Ekspor laporan">
-      <div className="reports-export-copy"><span className="reports-export-icon"><Download size={17} aria-hidden="true"/></span><div><strong>{exportState === 'preparing' ? 'Menyiapkan ekspor…' : exportState === 'succeeded' ? 'Ekspor siap' : exportState === 'failed' ? 'Ekspor tidak tersedia' : 'Siap mengekspor'}</strong><p>{exportMessage || (reportType ? `Tinjau ${selectedOption?.title} dalam format ${format.toUpperCase()} sebelum mengekspor.` : 'Pilih jenis laporan dan tinjau data sumber yang tersedia sebelum mengekspor.')}</p></div></div>
+    <section className={`reports-export-panel reveal reveal-5${exportState === 'failed' ? ' reports-export-error' : exportState === 'succeeded' ? ' reports-export-success' : ''}${needsTypeSelection ? ' reports-export-warning' : ''}`} aria-label="Ekspor laporan">
+      <div className="reports-export-copy" aria-live="polite"><span className="reports-export-icon">{needsTypeSelection ? <AlertTriangle size={17} aria-hidden="true"/> : <Download size={17} aria-hidden="true"/>}</span><div><strong>{needsTypeSelection ? 'Pilih jenis data untuk diekspor' : exportState === 'preparing' ? 'Menyiapkan ekspor…' : exportState === 'succeeded' ? 'Ekspor siap' : exportState === 'failed' ? 'Ekspor tidak tersedia' : 'Siap mengekspor'}</strong><p>{exportMessage || (needsTypeSelection ? 'Belum ada jenis data yang dipilih. Pilih salah satu jenis laporan di atas sebelum mengekspor.' : reportType ? `Tinjau ${selectedOption?.title} dalam format ${format.toUpperCase()} sebelum mengekspor.` : 'Pilih jenis laporan dan tinjau data sumber yang tersedia sebelum mengekspor.')}</p></div></div>
       <button type="button" className="button button-primary reports-export-button" onClick={exportReport} disabled={!reportType || Boolean(configurationError) || exportState === 'preparing'}><Download size={16} aria-hidden="true"/>{exportState === 'preparing' ? 'Memeriksa…' : 'Ekspor laporan'}</button>
     </section>
     {exportState === 'failed' && <div className="reports-export-feedback" role="alert"><AlertCircle size={16} aria-hidden="true"/><span>{exportMessage} Pengaturan tetap tersimpan.</span></div>}

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Search, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Search, SlidersHorizontal, X } from 'lucide-react'
 import type { ProductRank } from '../../types/analytics'
 import { formatCurrency, formatNumber as formatNumericValue } from '../../utils/format'
 import { Select } from '../ui/Select'
@@ -23,6 +23,16 @@ export function ProductTable({ products, currencyCode, selectedId, onClearSelect
   const [sort, setSort] = useState<SortKey>('salesValue')
   const [pageSize, setPageSize] = useState(10)
   const [page, setPage] = useState(1)
+  const [filterOpen, setFilterOpen] = useState(false)
+
+  useEffect(() => {
+    if (!filterOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFilterOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [filterOpen])
   const filtered = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase(locale)
     const rows = products.filter((product) => (!selectedId || product.productId === selectedId) && (!normalized || `${product.productId} ${product.description}`.toLocaleLowerCase(locale).includes(normalized)))
@@ -33,6 +43,12 @@ export function ProductTable({ products, currencyCode, selectedId, onClearSelect
   const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize)
   const start = filtered.length ? (currentPage - 1) * pageSize + 1 : 0
   const end = Math.min(currentPage * pageSize, filtered.length)
+  const sortLabels: Record<SortKey, string> = {
+    salesValue: t('sales.kpiSalesValue'),
+    unitsSold: t('sales.colTotalUnits'),
+    uniqueInvoices: t('sales.kpiInvoices'),
+  }
+  const filterSummary = [query.trim() ? `"${query.trim()}"` : null, sortLabels[sort]].filter(Boolean).join(' · ')
 
   return (
     <section className="panel products-table-panel" aria-labelledby="products-table-title">
@@ -41,7 +57,13 @@ export function ProductTable({ products, currencyCode, selectedId, onClearSelect
         {selectedId && <button className="button button-secondary clear-product-selection" type="button" onClick={onClearSelection}><X size={14} aria-hidden="true" /> {t('sales.showAllProducts')}</button>}
       </div>
       {selectedId && <p className="selected-product-note" role="status">{t('sales.selectedProduct', { id: selectedId })}</p>}
-      <div className="product-table-tools">
+      <button className="mobile-filter-toggle" type="button" onClick={() => setFilterOpen((open) => !open)} aria-expanded={filterOpen} aria-label={t('sales.searchProducts')}>
+        <SlidersHorizontal size={16} aria-hidden="true" />
+        <span>{t('filter.toggle')}</span>
+        <span className="mobile-filter-toggle__summary">{filterSummary}</span>
+      </button>
+      {filterOpen && <div className="mobile-filter-backdrop" aria-hidden="true" onClick={() => setFilterOpen(false)} />}
+      <div className={`product-table-tools${filterOpen ? ' is-open' : ''}`}>
         <label className="product-search"><Search size={15} aria-hidden="true" /><span className="sr-only">{t('sales.searchProducts')}</span><input type="search" role="searchbox" aria-label={t('sales.searchProducts')} placeholder={t('sales.searchProductsPlaceholder')} value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} /></label>
         <label className="compact-select table-select"><span>{t('sales.sortLabel')}</span><Select aria-label={t('dashboard.sortProductsAria')} value={sort} onChange={(value) => { setSort(value as SortKey); setPage(1) }}><option value="salesValue">{t('sales.kpiSalesValue')}</option><option value="unitsSold">{t('sales.colTotalUnits')}</option><option value="uniqueInvoices">{t('sales.kpiInvoices')}</option></Select></label>
         <label className="compact-select table-select page-size-select"><span>{t('sales.rowsLabel')}</span><Select aria-label={t('sales.rowsPerPageAria')} value={String(pageSize)} onChange={(value) => { setPageSize(Number(value)); setPage(1) }}><option value={5}>5</option><option value={10}>10</option><option value={20}>20</option></Select></label>

@@ -64,7 +64,7 @@ input:focus-visible, textarea:focus-visible { outline: 2px solid var(--primary);
 .segmented-control button { position: relative; z-index: 1; flex: 1 1 auto; min-height: 30px; border-radius: 6px; color: var(--text-muted); }
 .segmented-control button[aria-pressed="true"] { color: var(--text); }
 
-.ui-table-wrap { width: 100%; min-width: 0; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); overscroll-behavior-inline: contain; }
+.ui-table-wrap { width: 100%; min-width: 0; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-md); overscroll-behavior-inline: contain; }
 .ui-table-wrap table { width: 100%; border-collapse: collapse; font-size: var(--fs-table); line-height: var(--lh-table); }
 .ui-table-wrap thead { position: sticky; z-index: 2; top: 0; background: var(--table-header-bg); }
 .ui-table-wrap th { color: var(--text-muted); font-size: var(--fs-label); font-weight: 600; text-align: left; }
@@ -73,6 +73,15 @@ input:focus-visible, textarea:focus-visible { outline: 2px solid var(--primary);
 .ui-table-wrap tbody tr:nth-child(even) { background: var(--table-row-stripe); }
 .ui-table-wrap tbody tr:hover { background: var(--table-row-hover); }
 .ui-table-wrap td[data-numeric="true"] { font-variant-numeric: tabular-nums; text-align: right; }
+.mobile-filter-toggle { display: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-raised); color: var(--text); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.mobile-filter-toggle:hover { background: var(--bg-sunken); }
+.mobile-filter-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.mobile-filter-toggle__summary { max-width: 52vw; overflow: hidden; color: var(--text-muted); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.mobile-filter-backdrop { display: none; }
+@media (max-width: 860px) {
+  .mobile-filter-toggle { display: inline-flex; }
+  .mobile-filter-backdrop { position: fixed; z-index: 120; inset: 0; display: block; background: var(--drawer-scrim); }
+}
 .ui-table-wrap [data-code="true"] { color: var(--primary); font-family: var(--font-mono); font-size: var(--fs-label); }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { SlidersHorizontal } from 'lucide-react'
 import type { DashboardFilters } from '../../types/analytics'
 import { validateDashboardFilters } from './filterValidation'
 import { Select } from '../ui/Select'
@@ -17,6 +18,7 @@ interface FilterBarProps {
 export function FilterBar({ value, countries, minDate, maxDate, onChange, onApply }: FilterBarProps) {
   const { t } = useLanguage()
   const [validationMessage, setValidationMessage] = useState('')
+  const [mobileOpen, setMobileOpen] = useState(false)
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -27,6 +29,7 @@ export function FilterBar({ value, countries, minDate, maxDate, onChange, onAppl
     }
     setValidationMessage('')
     onApply(value)
+    setMobileOpen(false)
   }
 
   function reset() {
@@ -34,13 +37,32 @@ export function FilterBar({ value, countries, minDate, maxDate, onChange, onAppl
     setValidationMessage('')
     onChange(emptyFilters)
     onApply(emptyFilters)
+    setMobileOpen(false)
   }
 
   const startMax = value.endDate && maxDate ? (value.endDate < maxDate ? value.endDate : maxDate) : value.endDate || maxDate || undefined
   const endMin = value.startDate && minDate ? (value.startDate > minDate ? value.startDate : minDate) : value.startDate || minDate || undefined
 
+  const summaryParts = [
+    value.country || null,
+    value.startDate && value.endDate ? `${value.startDate} – ${value.endDate}` : value.startDate || value.endDate || null,
+  ].filter(Boolean)
+  const summary = summaryParts.length ? summaryParts.join(' · ') : t('filter.allData')
+
   return (
-    <form className="filter-bar" onSubmit={submit} aria-label={t('filter.formAria')}>
+    <div className="filter-bar-wrap">
+      <button className="mobile-filter-toggle" type="button" onClick={() => setMobileOpen((open) => !open)} aria-expanded={mobileOpen} aria-label={t('filter.formAria')}>
+        <SlidersHorizontal size={16} aria-hidden="true" />
+        <span>{t('filter.toggle')}</span>
+        <span className="mobile-filter-toggle__summary">{summary}</span>
+      </button>
+      {mobileOpen && <div className="mobile-filter-backdrop" aria-hidden="true" onClick={() => setMobileOpen(false)} />}
+      <form
+        className={`filter-bar${mobileOpen ? ' is-open' : ''}`}
+        onSubmit={submit}
+        onKeyDown={(event) => { if (event.key === 'Escape') setMobileOpen(false) }}
+        aria-label={t('filter.formAria')}
+      >
       <div className="filter-fields">
         <label className="field-label">
           <span>{t('filter.startDate')}</span>
@@ -63,6 +85,7 @@ export function FilterBar({ value, countries, minDate, maxDate, onChange, onAppl
         <button className="button button-quiet" type="button" onClick={reset}>{t('filter.reset')}</button>
       </div>
       {validationMessage && <p className="form-error" role="alert">{validationMessage}</p>}
-    </form>
+      </form>
+    </div>
   )
 }

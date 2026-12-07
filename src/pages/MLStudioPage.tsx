@@ -228,11 +228,6 @@ export function MLStudioPage({ service = mlStudioService }: { service?: MLStudio
               {actionMessage && <p className={`ml-action-message ${blocked ? 'is-blocked' : ''}`} role="status" aria-live="polite">{actionMessage}</p>}
             </div>
             <div className="ml-run-actions">
-              {!submitting && runResult?.status === 'succeeded' && runResult.evaluationAvailable && (
-                <Link className="button button-secondary ml-run-result-button" to={`/?step=evaluation&experimentId=${encodeURIComponent(runResult.id)}`}>
-                  {t('ml.viewResult')} <ArrowUpRight size={15} aria-hidden="true" />
-                </Link>
-              )}
               <button className="button button-primary ml-run-button" type="button" onClick={() => void runExperiment()} disabled={submitting}>
                 {submitting ? <Sparkles size={15} className="spin-slow" aria-hidden="true" /> : <Play size={15} fill="currentColor" aria-hidden="true" />}
                 {submitting ? t('ml.trainingShort') : t('ml.runExperiment')}
@@ -241,7 +236,7 @@ export function MLStudioPage({ service = mlStudioService }: { service?: MLStudio
           </div>
         </div>
 
-        <aside className="ml-lifecycle panel" aria-labelledby="ml-lifecycle-title">
+        <aside className={`ml-lifecycle panel${activeExperiment?.status === 'succeeded' && activeExperiment.evaluationAvailable ? ' is-success-glow' : ''}`} aria-labelledby="ml-lifecycle-title">
           <div className="panel-heading"><div><h2 id="ml-lifecycle-title">{t('ml.statusTitle')}</h2></div><span className="ml-panel-icon ml-panel-icon-violet"><Activity size={17} aria-hidden="true" /></span></div>
           <div className="ml-lifecycle-state">
             {submitting ? (
@@ -266,7 +261,7 @@ export function MLStudioPage({ service = mlStudioService }: { service?: MLStudio
                 : t('ml.latestStatus')}
             </p>
           </div>
-          <dl className="ml-lifecycle-details"><div><dt>{t('ml.configuration')}</dt><dd>K = {activeExperiment?.k ?? k} · Seed {activeExperiment?.randomSeed ?? (seed.trim() || '—')}</dd></div><div><dt>{t('ml.started')}</dt><dd>{formatTimestamp(activeExperiment?.startedAt, t, locale)}</dd></div><div><dt>{t('ml.finished')}</dt><dd>{formatTimestamp(activeExperiment?.completedAt, t, locale)}</dd></div></dl>{activeExperiment?.status === 'succeeded' && activeExperiment.evaluationAvailable && <Link className="button button-secondary ml-evaluation-link" to={`/?step=evaluation&experimentId=${encodeURIComponent(activeExperiment.id)}`}>{t('ml.viewEvaluation')} <ArrowUpRight size={14} aria-hidden="true" /></Link>}{!activeExperiment && <p className="ml-evaluation-empty">{t('ml.evaluationAfter')}</p>}</aside>
+          <dl className="ml-lifecycle-details"><div><dt>{t('ml.configuration')}</dt><dd>K = {activeExperiment?.k ?? k} · Seed {activeExperiment?.randomSeed ?? (seed.trim() || '—')}</dd></div><div><dt>{t('ml.started')}</dt><dd>{formatTimestamp(activeExperiment?.startedAt, t, locale)}</dd></div><div><dt>{t('ml.finished')}</dt><dd>{formatTimestamp(activeExperiment?.completedAt, t, locale)}</dd></div></dl>{activeExperiment?.status === 'succeeded' && activeExperiment.evaluationAvailable && <Link className="button button-secondary ml-evaluation-link is-success-glow" to={`/?step=evaluation&experimentId=${encodeURIComponent(activeExperiment.id)}`}>{t('ml.viewEvaluation')} <ArrowUpRight size={14} aria-hidden="true" /></Link>}{!activeExperiment && <p className="ml-evaluation-empty">{t('ml.evaluationAfter')}</p>}</aside>
       </section>
 
       <section className="ml-history panel reveal reveal-5" aria-labelledby="ml-history-title"><div className="panel-heading ml-history-heading"><div><h2 id="ml-history-title">{t('ml.historyTitle')}</h2><p className="panel-subtitle">{t('ml.historySubtitle')}</p></div><span className="ml-panel-icon ml-panel-icon-violet"><Clock3 size={17} aria-hidden="true" /></span></div>

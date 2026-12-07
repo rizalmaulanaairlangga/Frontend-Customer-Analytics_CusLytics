@@ -51,7 +51,7 @@
 .column-search input::placeholder { color: var(--text-muted); }
 .quality-inline-note { display: flex; align-items: flex-start; gap: 7px; margin: 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
 .quality-inline-note svg { flex: 0 0 auto; }
-.quality-table-wrap { width: 100%; min-width: 0; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; overscroll-behavior-inline: contain; contain: paint; }
+.quality-table-wrap { width: 100%; min-width: 0; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); overscroll-behavior-inline: contain; contain: paint; }
 .quality-table-wrap:focus-visible { outline-offset: 2px; }
 .quality-table { width: 100%; min-width: 780px; table-layout: fixed; border-collapse: collapse; color: var(--text-secondary); text-align: left; }
 .quality-col-conceptual { width: 16%; }

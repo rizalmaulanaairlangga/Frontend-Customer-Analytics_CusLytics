@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, ChevronRight, X } from 'lucide-react'
 import type { ActionCenterSnapshot, ActionEvidenceMetric, ActionRecommendation } from '../../types/actionCenter'
@@ -52,13 +53,25 @@ export function RecommendationEvidenceDrawer({ recommendation, snapshot, onClose
   const { language, t } = useLanguage()
   const localized = localizedRecommendation(recommendation, language)
   const closeButton = useRef<HTMLButtonElement>(null)
+  const [closing, setClosing] = useState(false)
+  const closingRef = useRef(false)
+  const closeTimer = useRef<number | null>(null)
+  const requestClose = useCallback(() => {
+    if (closingRef.current) return
+    closingRef.current = true
+    setClosing(true)
+    closeTimer.current = window.setTimeout(onClose, 180)
+  }, [onClose])
+  useEffect(() => () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current)
+  }, [])
   useEffect(() => {
     const returnTarget = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const previousOverflow = document.body.style.overflow
     closeButton.current?.focus()
     document.body.style.overflow = 'hidden'
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') requestClose()
       if (event.key === 'Tab') {
         const focusable = Array.from(document.querySelectorAll<HTMLElement>('.action-evidence-drawer button, .action-evidence-drawer a[href], .action-evidence-drawer input, .action-evidence-drawer select, .action-evidence-drawer [tabindex]:not([tabindex="-1"])'))
         if (focusable.length === 0) { event.preventDefault(); return }
@@ -70,7 +83,7 @@ export function RecommendationEvidenceDrawer({ recommendation, snapshot, onClose
     }
     document.addEventListener('keydown', onKeyDown)
     return () => { document.removeEventListener('keydown', onKeyDown); document.body.style.overflow = previousOverflow; returnTarget?.focus() }
-  }, [onClose])
+  }, [requestClose])
 
   const evidence = localized.evidence
   const metricRows = [
@@ -85,9 +98,9 @@ export function RecommendationEvidenceDrawer({ recommendation, snapshot, onClose
   const clusterEvaluationLink = localized.source === 'cluster' && evidence?.cluster?.experimentId
     ? `/model-evaluation?experimentId=${encodeURIComponent(evidence.cluster.experimentId)}` : null
 
-  return <div className="action-drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-    <section className={`action-evidence-drawer action-category-${localized.category}`} role="dialog" aria-modal="true" aria-labelledby="action-evidence-title">
-      <header className="action-drawer-header"><div><h2 id="action-evidence-title">{localized.title}</h2></div><button ref={closeButton} className="action-drawer-close" type="button" aria-label={t('recommendation.drawer.close')} onClick={onClose}><X size={18}/></button></header>
+  return createPortal(<div className={`action-drawer-backdrop${closing ? ' is-closing' : ''}`} onMouseDown={(event) => { if (event.target === event.currentTarget) requestClose() }}>
+    <section className={`action-evidence-drawer action-category-${localized.category}${closing ? ' is-closing' : ''}`} role="dialog" aria-modal="true" aria-labelledby="action-evidence-title">
+      <header className="action-drawer-header"><div><h2 id="action-evidence-title">{localized.title}</h2></div><button ref={closeButton} className="action-drawer-close" type="button" aria-label={t('recommendation.drawer.close')} onClick={requestClose}><X size={18}/></button></header>
       <div className="action-drawer-body">
         <section><h3>{t('recommendation.finding')}</h3><p>{localized.finding}</p>{localized.interpretation && <p><strong>{t('recommendation.interpretation')}:</strong> {localized.interpretation}</p>}</section>
         <section><h3>{t('recommendation.evidence')}</h3>{evidence ? <dl className="action-evidence-metrics">{metricRows.map((row) => <div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd>{row.source && <small>{t('metric.source')}: {translateBackendText(row.source, language)}</small>}</div>)}<div><dt>{t('metric.cluster')}</dt><dd>{evidence.cluster ? `${t('metric.cluster')} ${evidence.cluster.clusterId}` : t('recommendation.unavailable')}</dd>{evidence.cluster?.experimentId && <small>{t('recommendation.drawer.experiment')}: {evidence.cluster.experimentId}</small>}</div><div><dt>{t('recommendation.drawer.customers')}</dt><dd>{evidence.customersAnalyzed == null ? t('recommendation.unavailable') : `${formatNumber(evidence.customersAnalyzed, {}, LANGUAGE_META[language].locale)} ${t('recommendation.evidence.customers')}`}</dd></div><div><dt>{t('recommendation.drawer.observationPeriod')}</dt><dd>{period ? `${period.start} – ${period.end}` : t('recommendation.unavailable')}</dd></div></dl> : <p className="action-unavailable-evidence">{t('recommendation.evidence.missing')}</p>}{(evidence?.sourceLabel || snapshot.sourceLabel) && <p className="action-evidence-source">{t('recommendation.evidence.source')}: {source}</p>}</section>
@@ -98,5 +111,5 @@ export function RecommendationEvidenceDrawer({ recommendation, snapshot, onClose
         <section className="action-context-links"><h3>{t('recommendation.related')}</h3>{localized.source === 'rfm' && <Link to="/customers">{t('recommendation.related.customers')} <ArrowUpRight size={14}/></Link>}{localized.source === 'cluster' && (clusterEvaluationLink ? <Link to={clusterEvaluationLink}>{t('recommendation.related.evaluation')} <ArrowUpRight size={14}/></Link> : <p>{t('recommendation.related.experiment.missing')}</p>)}{localized.source === 'product' && <Link to="/sales-products">{t('recommendation.related.sales')} <ArrowUpRight size={14}/></Link>}<Link to="/reports">{t('recommendation.related.reports')} <ArrowUpRight size={14}/></Link></section>
       </div>
     </section>
-  </div>
+  </div>, document.body)
 }

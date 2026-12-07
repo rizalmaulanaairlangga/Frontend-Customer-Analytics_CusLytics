@@ -80,7 +80,7 @@
 .customer-table-select { display: grid; width: 158px; gap: 4px; color: var(--text-secondary); font-size: 12px; }
 .customer-table-select .ui-select-trigger { min-height: 40px; font-size: 12px; }
 .customer-page-size { width: 88px; }
-.customer-table-scroll { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; scrollbar-color: var(--border-strong) transparent; }
+.customer-table-scroll { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); scrollbar-color: var(--border-strong) transparent; }
 .customer-currency-note { margin: 0; padding: 8px 11px; border-bottom: 1px solid var(--border); color: var(--text-muted); background: var(--surface-muted); font-size: 12px; }
 .customer-table { width: 100%; min-width: 760px; table-layout: fixed; border-collapse: collapse; font-size: 12px; text-align: left; }
 .customer-col-id { width: 14%; }
