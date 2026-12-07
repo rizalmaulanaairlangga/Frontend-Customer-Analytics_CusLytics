@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Search, SlidersHorizontal, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Search, X } from 'lucide-react'
+import { MobileFilterPopup } from '../ui/MobileFilterPopup'
 import type { ProductRank } from '../../types/analytics'
 import { formatCurrency, formatNumber as formatNumericValue } from '../../utils/format'
 import { Select } from '../ui/Select'
@@ -24,15 +25,6 @@ export function ProductTable({ products, currencyCode, selectedId, onClearSelect
   const [pageSize, setPageSize] = useState(10)
   const [page, setPage] = useState(1)
   const [filterOpen, setFilterOpen] = useState(false)
-
-  useEffect(() => {
-    if (!filterOpen) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setFilterOpen(false)
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [filterOpen])
   const filtered = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase(locale)
     const rows = products.filter((product) => (!selectedId || product.productId === selectedId) && (!normalized || `${product.productId} ${product.description}`.toLocaleLowerCase(locale).includes(normalized)))
@@ -58,17 +50,13 @@ export function ProductTable({ products, currencyCode, selectedId, onClearSelect
         {selectedId && <button className="button button-secondary clear-product-selection" type="button" onClick={onClearSelection}><X size={14} aria-hidden="true" /> {t('sales.showAllProducts')}</button>}
       </div>
       {selectedId && <p className="selected-product-note" role="status">{t('sales.selectedProduct', { id: selectedId })}</p>}
-      <button className="mobile-filter-toggle" type="button" onClick={() => setFilterOpen((open) => !open)} aria-expanded={filterOpen} aria-label={t('sales.searchProducts')}>
-        <SlidersHorizontal size={16} aria-hidden="true" />
-        <span>{t('filter.toggle')}</span>
-        <span className="mobile-filter-toggle__summary">{filterSummary}</span>
-      </button>
-      {filterOpen && <div className="mobile-filter-backdrop" aria-hidden="true" onClick={() => setFilterOpen(false)} />}
-      <div className={`product-table-tools${filterOpen ? ' is-open' : ''}`}>
+      <MobileFilterPopup open={filterOpen} onOpenChange={setFilterOpen} summary={filterSummary} title={t('filter.toggle')} closeLabel={t('filter.close')} toggleLabel={t('sales.searchProducts')}>
+      <div className="product-table-tools">
         <label className="product-search"><Search size={15} aria-hidden="true" /><span className="sr-only">{t('sales.searchProducts')}</span><input type="search" role="searchbox" aria-label={t('sales.searchProducts')} placeholder={t('sales.searchProductsPlaceholder')} value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} /></label>
         <label className="compact-select table-select"><span>{t('sales.sortLabel')}</span><Select aria-label={t('dashboard.sortProductsAria')} value={sort} onChange={(value) => { setSort(value as SortKey); setPage(1) }}><option value="salesValue">{t('sales.kpiSalesValue')}</option><option value="unitsSold">{t('sales.colTotalUnits')}</option><option value="uniqueInvoices">{t('sales.kpiInvoices')}</option></Select></label>
         <label className="compact-select table-select page-size-select"><span>{t('sales.rowsLabel')}</span><Select aria-label={t('sales.rowsPerPageAria')} value={String(pageSize)} onChange={(value) => { setPageSize(Number(value)); setPage(1) }}><option value={5}>5</option><option value={10}>10</option><option value={20}>20</option></Select></label>
       </div>
+      </MobileFilterPopup>
       <div className="product-table-scroll">
         <table className="product-table">
           <colgroup>

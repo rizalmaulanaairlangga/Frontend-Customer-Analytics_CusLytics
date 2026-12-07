@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { SlidersHorizontal } from 'lucide-react'
+import { MobileFilterPopup } from '../ui/MobileFilterPopup'
 import type { DashboardFilters } from '../../types/analytics'
 import { validateDashboardFilters } from './filterValidation'
 import { Select } from '../ui/Select'
@@ -63,18 +63,15 @@ export function FilterBar({ value, countries, minDate, maxDate, onChange, onAppl
 
   return (
     <div className="filter-bar-wrap">
-      <button className="mobile-filter-toggle" type="button" onClick={() => setMobileOpen((open) => !open)} aria-expanded={mobileOpen} aria-label={t('filter.formAria')}>
-        <SlidersHorizontal size={16} aria-hidden="true" />
-        <span>{t('filter.toggle')}</span>
-        <span className="mobile-filter-toggle__summary">{summary}</span>
-      </button>
-      {mobileOpen && <div className="mobile-filter-backdrop" aria-hidden="true" onClick={() => setMobileOpen(false)} />}
-      <form
-        className={`filter-bar${mobileOpen ? ' is-open' : ''}`}
-        onSubmit={submit}
-        onKeyDown={(event) => { if (event.key === 'Escape') setMobileOpen(false) }}
-        aria-label={t('filter.formAria')}
+      <MobileFilterPopup
+        open={mobileOpen}
+        onOpenChange={setMobileOpen}
+        summary={summary}
+        title={t('filter.formAria')}
+        closeLabel={t('filter.close')}
+        toggleLabel={t('filter.formAria')}
       >
+        <form className="filter-bar" onSubmit={submit} aria-label={t('filter.formAria')}>
       <div className="filter-fields">
         <label className="field-label">
           <span>{t('filter.startDate')}</span>
@@ -97,7 +94,8 @@ export function FilterBar({ value, countries, minDate, maxDate, onChange, onAppl
         <button className="button button-quiet" type="button" onClick={reset}>{t('filter.reset')}</button>
       </div>
       {validationMessage && <p className="form-error" role="alert">{validationMessage}</p>}
-      </form>
+        </form>
+      </MobileFilterPopup>
     </div>
   )
 }
