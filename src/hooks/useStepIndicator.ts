@@ -42,6 +42,12 @@ export function useStepIndicator(
     ind.style.width = `${toW}px`
 
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    if (nav.scrollWidth > nav.clientWidth + 1) {
+      const max = nav.scrollWidth - nav.clientWidth
+      const left = Math.min(max, Math.max(0, toX + toW / 2 - nav.clientWidth / 2))
+      if (typeof nav.scrollTo === 'function') nav.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' })
+      else nav.scrollLeft = left
+    }
     const dist = toX - fromX
     if (reduce || (Math.abs(dist) < 1 && Math.abs(toW - fromW) < 1) || typeof ind.animate !== 'function') return
 

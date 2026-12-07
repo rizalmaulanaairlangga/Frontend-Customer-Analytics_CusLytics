@@ -144,6 +144,16 @@ describe('Model Evaluation page', () => {
     await waitFor(() => expect(screen.queryByText('Versi preprocessing atau statistik profil berbeda')).toBeNull())
   })
 
+  it('shows a loading indicator while two selected experiments are compared', async () => {
+    const user = userEvent.setup()
+    const getEvaluation = vi.fn((id: string): Promise<ModelEvaluationSnapshot> => id === 'exp-2' ? new Promise<ModelEvaluationSnapshot>(() => {}) : Promise.resolve({ ...evaluation, experiment: { ...evaluation.experiment, id } }))
+    renderPage({ getExperiments: vi.fn().mockResolvedValue(experiments), getEvaluation })
+    await screen.findByText('18,5')
+    await user.click(screen.getByLabelText('Bandingkan exp-1'))
+    await user.click(screen.getByLabelText('Bandingkan exp-2'))
+    expect(await screen.findByText(/Memuat perbandingan 2 eksperimen/)).toBeTruthy()
+  })
+
   it('ignores a canceled comparison request after a newer comparison succeeds', async () => {
     const user = userEvent.setup()
     let exp1Calls = 0

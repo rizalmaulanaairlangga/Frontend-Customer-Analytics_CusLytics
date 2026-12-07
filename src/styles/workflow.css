@@ -64,8 +64,9 @@
   .workflow-page { gap: 14px; }
   .workflow-heading { align-items: flex-start; }
   .workflow-step-count { padding-inline: 8px; font-size: 11px; }
-  .workflow-stepper { margin-inline: -2px; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
-  .workflow-step { min-height: 48px; padding: 6px 8px; }
+  .workflow-stepper { display: flex; margin-inline: -2px; gap: 6px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-inline: contain; scroll-padding-inline: 8px; scrollbar-width: none; -ms-overflow-style: none; }
+  .workflow-stepper::-webkit-scrollbar { display: none; }
+  .workflow-step { flex: 0 0 118px; min-height: 48px; padding: 6px 8px; }
   .workflow-step-icon { width: 26px; height: 26px; flex-basis: 26px; }
   .workflow-step-label { font-size: 11px; }
   .workflow-dataset { grid-template-columns: 1fr; gap: 12px; }
