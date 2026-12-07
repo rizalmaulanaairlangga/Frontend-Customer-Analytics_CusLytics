@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { RotateCw, SlidersHorizontal } from 'lucide-react'
+import { RotateCw, SlidersHorizontal, X } from 'lucide-react'
 import { RecommendationCard, RecommendationEvidenceDrawer } from '../components/action-center/RecommendationCard'
 import { categoryLabelsFor } from '../components/action-center/actionCenterLabels'
 import { actionCenterService, ActionCenterConfigurationError } from '../services/actionCenterService'
@@ -120,10 +120,10 @@ export function ActionCenterPage({ service = actionCenterService }: { service?: 
       <article className="action-summary-card action-summary-evidence"><span>{t('actionCenter.evidence')}</span><strong>{hasRecommendations ? t('actionCenter.evidence.count', { count: evidenceCount, total: filteredRecommendations.length }) : loadState === 'success' ? t('actionCenter.sources.unavailable') : t('actionCenter.evidence.waiting')}</strong><small>{snapshot?.dataStatus === 'partial' ? t('actionCenter.evidence.partial') : snapshot?.dataStatus === 'unavailable' ? t('actionCenter.evidence.unavailable') : t('actionCenter.evidence.small')}</small></article>
     </section>
 
-    {mobileFiltersOpen && <div className="mobile-filter-backdrop" aria-hidden="true" onClick={() => setMobileFiltersOpen(false)} />}
     <section className="action-controls panel reveal reveal-1" aria-label={t('actionCenter.filters')}>
       <div className="action-controls-heading"><div><SlidersHorizontal size={16} aria-hidden="true"/><h2>{t('actionCenter.filters.heading')}</h2></div><button className="mobile-filter-toggle action-filter-toggle" type="button" onClick={() => setMobileFiltersOpen((open) => !open)} aria-expanded={mobileFiltersOpen} aria-label={t('actionCenter.filters')}><SlidersHorizontal size={16} aria-hidden="true" /><span>{t('filter.toggle')}</span>{filterSummaryParts.length > 0 && <span className="mobile-filter-toggle__summary">{filterSummaryParts.join(' · ')}</span>}</button>{filtersActive && <span className="action-filter-active">{t('actionCenter.filters.active')}</span>}</div>
       <div className={`action-filter-body${mobileFiltersOpen ? ' is-open' : ''}`}>
+      <div className="action-filter-panel-head"><span>{t('actionCenter.filters.heading')}</span><button type="button" className="action-filter-close" onClick={() => setMobileFiltersOpen(false)} aria-label={t('filter.close')}><X size={16} aria-hidden="true" /></button></div>
       <div className="action-filter-grid">
         <label>{t('actionCenter.filters.category')}<Select aria-label={t('actionCenter.filters.category.aria')} value={category} onChange={(value) => setCategory(value as CategoryFilter)} disabled={!hasRecommendations}><option value="all">{t('actionCenter.filters.allCategories')}</option>{Object.entries(categoryLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</Select></label>
         <label>{t('actionCenter.filters.source')}<Select aria-label={t('actionCenter.filters.source.aria')} value={source} onChange={(value) => setSource(value as SourceFilter)} disabled={!hasRecommendations}><option value="all">{t('actionCenter.filters.allSources')}</option><option value="rfm">{t('actionCenter.filters.source.rfm')}</option><option value="cluster">{t('actionCenter.filters.source.cluster')}</option><option value="product">{t('actionCenter.filters.source.product')}</option></Select></label>

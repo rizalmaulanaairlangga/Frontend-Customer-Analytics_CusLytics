@@ -11,7 +11,7 @@ h1, h2, h3, p { margin-top: 0; }
 h1, h2, h3 { color: var(--navy-950); }
 
 @keyframes reveal-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-.reveal { animation: reveal-in var(--dur-slow) var(--ease-out) both; animation-delay: min(calc(var(--i, 0) * 60ms), 480ms); }
+.reveal { animation: reveal-in var(--dur-slow) var(--ease-out) backwards; animation-delay: min(calc(var(--i, 0) * 60ms), 480ms); }
 .reveal-0 { --i: 0; }.reveal-1 { --i: 1; }.reveal-2 { --i: 2; }.reveal-3 { --i: 3; }.reveal-4 { --i: 4; }.reveal-5 { --i: 5; }.reveal-6 { --i: 6; }.reveal-7 { --i: 7; }
 @media (prefers-reduced-motion: no-preference) {
   :is(.kpi-grid, .sales-kpi-grid, .customer-kpi-grid, .quality-summary-grid, .action-summary-grid) > * { animation: reveal-in var(--dur-slow) var(--ease-out) both; animation-delay: min(calc(var(--i, 0) * 60ms), 480ms); }
