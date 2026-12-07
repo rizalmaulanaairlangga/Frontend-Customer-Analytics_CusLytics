@@ -69,7 +69,7 @@ describe('Action Center page', () => {
     expect(within(drawer).getByText('The supplied cluster has higher historical Monetary and a longer Recency.')).toBeTruthy()
     expect(within(drawer).getByText('Rule reference supplied by the service')).toBeTruthy()
     expect(within(drawer).getByRole('link', { name: 'Buka Evaluasi Model' }).getAttribute('href')).toBe('/model-evaluation?experimentId=exp-7')
-    expect(within(drawer).getByRole('link', { name: 'Buka Laporan' }).getAttribute('href')).toBe('/reports')
+    expect(within(drawer).getByRole('link', { name: 'Buka Laporan' }).getAttribute('href')).toBe('/reports?type=kmeans-segmentation&experimentId=exp-7')
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
@@ -99,7 +99,7 @@ describe('Action Center page', () => {
     await user.click(screen.getByRole('button', { name: 'Lihat bukti untuk Repeat-purchase review' }))
     const drawer = screen.getByRole('dialog', { name: 'Repeat-purchase review' })
     expect(within(drawer).getByRole('link', { name: 'Buka Analitik Pelanggan' }).getAttribute('href')).toBe('/customers')
-    expect(within(drawer).getByRole('link', { name: 'Buka Laporan' }).getAttribute('href')).toBe('/reports')
+    expect(within(drawer).getByRole('link', { name: 'Buka Laporan' }).getAttribute('href')).toBe('/reports?type=customer-rfm')
   })
 
   it('shows unavailable configuration separately from request errors and retries errors', async () => {

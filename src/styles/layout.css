@@ -50,7 +50,7 @@
 
 .app-main { min-height: 100vh; margin-left: var(--sidebar-width); transition: margin-left var(--dur-slow) var(--ease-out); }
 .page-transition { animation: page-enter var(--dur-base) var(--ease-out) both; }
-@keyframes page-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes page-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .topbar { position: sticky; z-index: 10; top: 0; display: flex; height: 56px; align-items: center; justify-content: space-between; gap: 20px; padding: 0 34px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .breadcrumbs { display: flex; align-items: center; gap: 10px; color: var(--text-muted); font-size: 12px; }
 .breadcrumbs strong { color: var(--text-secondary); font-weight: 600; }

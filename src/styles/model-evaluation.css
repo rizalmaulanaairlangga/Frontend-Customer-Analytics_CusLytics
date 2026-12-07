@@ -82,6 +82,8 @@
 .evaluation-table tbody tr:nth-child(even) { background: var(--table-row-stripe); }
 .evaluation-table tbody tr:hover { background: var(--table-row-hover); }
 .evaluation-statistic { padding: 3px 7px; color: var(--text-secondary); background: var(--surface-muted); border-color: var(--border); }
+.evaluation-cluster-summary-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.evaluation-cluster-summary-list li { overflow-wrap: anywhere; }
 .evaluation-scatter-title { align-items: center; }
 .evaluation-axis-controls { display: flex; flex-wrap: wrap; gap: 10px; }
 .evaluation-axis-controls label { display: grid; gap: 5px; color: var(--text-muted); font-size: 12px; }

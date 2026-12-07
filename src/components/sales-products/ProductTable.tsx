@@ -48,7 +48,8 @@ export function ProductTable({ products, currencyCode, selectedId, onClearSelect
     unitsSold: t('sales.colTotalUnits'),
     uniqueInvoices: t('sales.kpiInvoices'),
   }
-  const filterSummary = [query.trim() ? `"${query.trim()}"` : null, sortLabels[sort]].filter(Boolean).join(' · ')
+  const trimmedQuery = query.trim()
+  const filterSummary = [trimmedQuery ? `"${trimmedQuery.length > 16 ? `${trimmedQuery.slice(0, 16)}…` : trimmedQuery}"` : null, sortLabels[sort]].filter(Boolean).join(' · ')
 
   return (
     <section className="panel products-table-panel" aria-labelledby="products-table-title">

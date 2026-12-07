@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { AlertCircle, AlertTriangle, CheckCircle2, Download } from 'lucide-react'
 import { ReportTypeSelector } from '../components/reports/ReportTypeSelector'
 import { reportTypeOptions } from '../components/reports/reportOptions'
@@ -45,14 +46,18 @@ function statusText(status: Status, t: Translator): string {
 
 export function ReportsPage({ sources = reportSources, exportService = reportsExportService }: { sources?: ReportSources; exportService?: ReportsExportService }) {
   const { t, language } = useLanguage()
+  const [searchParams] = useSearchParams()
   const reportFormRef = useRef<HTMLElement>(null)
-  const [reportType, setReportType] = useState<ReportType | null>(null)
+  const [reportType, setReportType] = useState<ReportType | null>(() => {
+    const requested = searchParams.get('type')
+    return reportTypeOptions.some((option) => option.id === requested) ? (requested as ReportType) : null
+  })
   const [format, setFormat] = useState<ReportFormat>('csv')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [country, setCountry] = useState('')
   const [rankingMetric, setRankingMetric] = useState<'salesValue' | 'unitsSold' | 'uniqueInvoices'>('salesValue')
-  const [experimentId, setExperimentId] = useState('')
+  const [experimentId, setExperimentId] = useState(() => searchParams.get('experimentId') ?? '')
   const [exportState, setExportState] = useState<'idle' | 'preparing' | 'succeeded' | 'failed'>('idle')
   const [exportMessage, setExportMessage] = useState('')
   const [analytics, setAnalytics] = useState<Resource<DashboardSnapshot>>(noSource())

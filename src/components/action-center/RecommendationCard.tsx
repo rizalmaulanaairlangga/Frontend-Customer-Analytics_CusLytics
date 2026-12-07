@@ -97,6 +97,13 @@ export function RecommendationEvidenceDrawer({ recommendation, snapshot, onClose
     : '')
   const clusterEvaluationLink = localized.source === 'cluster' && evidence?.cluster?.experimentId
     ? `/model-evaluation?experimentId=${encodeURIComponent(evidence.cluster.experimentId)}` : null
+  const reportHref = localized.source === 'rfm'
+    ? '/reports?type=customer-rfm'
+    : localized.source === 'cluster'
+      ? `/reports?type=kmeans-segmentation${evidence?.cluster?.experimentId ? `&experimentId=${encodeURIComponent(evidence.cluster.experimentId)}` : ''}`
+      : localized.source === 'product'
+        ? '/reports?type=product-performance'
+        : '/reports'
 
   return createPortal(<div className={`action-drawer-backdrop${closing ? ' is-closing' : ''}`} onMouseDown={(event) => { if (event.target === event.currentTarget) requestClose() }}>
     <section className={`action-evidence-drawer action-category-${localized.category}${closing ? ' is-closing' : ''}`} role="dialog" aria-modal="true" aria-labelledby="action-evidence-title">
@@ -108,7 +115,7 @@ export function RecommendationEvidenceDrawer({ recommendation, snapshot, onClose
         <section><h3>{t('recommendation.ruleReference')}</h3><p>{localized.ruleReference || t('recommendation.ruleReference.missing')}</p></section>
         <section className="action-suggestion"><h3>{t('recommendation.suggestedAction')}</h3><p>{localized.suggestedAction}</p></section>
         <section className="action-limitations"><h3>{t('recommendation.limitations')}</h3>{localized.limitations?.length ? <ul>{localized.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}</ul> : <p>{t('recommendation.limitations.fallback')}</p>}</section>
-        <section className="action-context-links"><h3>{t('recommendation.related')}</h3>{localized.source === 'rfm' && <Link to="/customers">{t('recommendation.related.customers')} <ArrowUpRight size={14}/></Link>}{localized.source === 'cluster' && (clusterEvaluationLink ? <Link to={clusterEvaluationLink}>{t('recommendation.related.evaluation')} <ArrowUpRight size={14}/></Link> : <p>{t('recommendation.related.experiment.missing')}</p>)}{localized.source === 'product' && <Link to="/sales-products">{t('recommendation.related.sales')} <ArrowUpRight size={14}/></Link>}<Link to="/reports">{t('recommendation.related.reports')} <ArrowUpRight size={14}/></Link></section>
+        <section className="action-context-links"><h3>{t('recommendation.related')}</h3>{localized.source === 'rfm' && <Link to="/customers">{t('recommendation.related.customers')} <ArrowUpRight size={14}/></Link>}{localized.source === 'cluster' && (clusterEvaluationLink ? <Link to={clusterEvaluationLink}>{t('recommendation.related.evaluation')} <ArrowUpRight size={14}/></Link> : <p>{t('recommendation.related.experiment.missing')}</p>)}{localized.source === 'product' && <Link to="/sales-products">{t('recommendation.related.sales')} <ArrowUpRight size={14}/></Link>}<Link to={reportHref}>{t('recommendation.related.reports')} <ArrowUpRight size={14}/></Link></section>
       </div>
     </section>
   </div>, document.body)

@@ -91,9 +91,9 @@
 .ml-lifecycle-details dd { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.45; }
 .ml-evaluation-link { width: 100%; justify-content: center; gap: 7px; margin-top: 12px; }
 @property --ml-glow-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
-.is-success-glow { position: relative; }
-.ml-lifecycle.is-success-glow { box-shadow: var(--shadow-panel), 0 0 26px color-mix(in srgb, var(--primary) 38%, transparent); }
-.is-success-glow::before { content: ""; position: absolute; inset: -2px; border-radius: inherit; padding: 2px; background: conic-gradient(from var(--ml-glow-angle), transparent 0deg, transparent 230deg, var(--primary) 310deg, #ffffff 340deg, transparent 360deg); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; animation: ml-glow-rotate 2.8s linear infinite; pointer-events: none; }
+.ml-evaluation-link.is-success-glow { position: relative; box-shadow: 0 0 16px color-mix(in srgb, var(--primary) 45%, transparent); }
+.ml-lifecycle.is-success-glow { box-shadow: var(--shadow-panel), 0 0 24px color-mix(in srgb, var(--primary) 42%, transparent); }
+.is-success-glow::before { content: ""; position: absolute; inset: -2px; border-radius: inherit; padding: 2px; background: conic-gradient(from var(--ml-glow-angle), #3ec9b8 0deg 100deg, #f4b13e 100deg 200deg, #6459e6 200deg 300deg, #3ec9b8 300deg 360deg); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; animation: ml-glow-rotate 3s linear infinite; pointer-events: none; }
 @keyframes ml-glow-rotate { to { --ml-glow-angle: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .is-success-glow::before { animation: none; } }
 .ml-evaluation-empty { margin: 11px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; }

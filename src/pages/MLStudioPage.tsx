@@ -70,6 +70,7 @@ export function MLStudioPage({ service = mlStudioService }: { service?: MLStudio
   const [seedTouched, setSeedTouched] = useState(false)
   const [actionMessage, setActionMessage] = useState('')
   const [runResult, setRunResult] = useState<MLStudioExperiment | null>(null)
+  const [successfulRunId, setSuccessfulRunId] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(searchParams.get('experimentId'))
   const [statusFilter, setStatusFilter] = useState('all')
   const [sortBy, setSortBy] = useState<'timestamp' | 'metric'>('timestamp')
@@ -115,6 +116,14 @@ export function MLStudioPage({ service = mlStudioService }: { service?: MLStudio
   const pageEnd = Math.min(currentPage * pageSize, displayHistory.length)
   const selectedExperiment = displayHistory.find((item) => item.id === selectedId) ?? null
   const activeExperiment = runResult ?? latestExperiment(workspace?.history ?? [])
+  const showSuccessGlow = Boolean(
+    activeExperiment
+    && successfulRunId === activeExperiment.id
+    && activeExperiment.status === 'succeeded'
+    && activeExperiment.evaluationAvailable
+    && activeExperiment.k === k
+    && activeExperiment.randomSeed === seedValue,
+  )
   const studioStatus: StudioStatus | null = loadState === 'loading' ? null : blocked ? 'blocked' : loadState === 'unavailable' || loadState === 'error' || runUnavailable ? 'backend-unavailable' : activeExperiment?.status ?? 'not-run'
 
   async function runExperiment() {
@@ -144,6 +153,7 @@ export function MLStudioPage({ service = mlStudioService }: { service?: MLStudio
         history: [result, ...current.history.filter((experiment) => experiment.id !== result.id)],
       } : current)
       setRunResult(result)
+      if (result.status === 'succeeded') setSuccessfulRunId(result.id)
       setSelectedId(result.id)
       setActionMessage(
         result.status === 'succeeded'
@@ -236,7 +246,7 @@ export function MLStudioPage({ service = mlStudioService }: { service?: MLStudio
           </div>
         </div>
 
-        <aside className={`ml-lifecycle panel${activeExperiment?.status === 'succeeded' && activeExperiment.evaluationAvailable ? ' is-success-glow' : ''}`} aria-labelledby="ml-lifecycle-title">
+        <aside className={`ml-lifecycle panel${showSuccessGlow ? ' is-success-glow' : ''}`} aria-labelledby="ml-lifecycle-title">
           <div className="panel-heading"><div><h2 id="ml-lifecycle-title">{t('ml.statusTitle')}</h2></div><span className="ml-panel-icon ml-panel-icon-violet"><Activity size={17} aria-hidden="true" /></span></div>
           <div className="ml-lifecycle-state">
             {submitting ? (
@@ -261,7 +271,7 @@ export function MLStudioPage({ service = mlStudioService }: { service?: MLStudio
                 : t('ml.latestStatus')}
             </p>
           </div>
-          <dl className="ml-lifecycle-details"><div><dt>{t('ml.configuration')}</dt><dd>K = {activeExperiment?.k ?? k} · Seed {activeExperiment?.randomSeed ?? (seed.trim() || '—')}</dd></div><div><dt>{t('ml.started')}</dt><dd>{formatTimestamp(activeExperiment?.startedAt, t, locale)}</dd></div><div><dt>{t('ml.finished')}</dt><dd>{formatTimestamp(activeExperiment?.completedAt, t, locale)}</dd></div></dl>{activeExperiment?.status === 'succeeded' && activeExperiment.evaluationAvailable && <Link className="button button-secondary ml-evaluation-link is-success-glow" to={`/?step=evaluation&experimentId=${encodeURIComponent(activeExperiment.id)}`}>{t('ml.viewEvaluation')} <ArrowUpRight size={14} aria-hidden="true" /></Link>}{!activeExperiment && <p className="ml-evaluation-empty">{t('ml.evaluationAfter')}</p>}</aside>
+          <dl className="ml-lifecycle-details"><div><dt>{t('ml.configuration')}</dt><dd>K = {activeExperiment?.k ?? k} · Seed {activeExperiment?.randomSeed ?? (seed.trim() || '—')}</dd></div><div><dt>{t('ml.started')}</dt><dd>{formatTimestamp(activeExperiment?.startedAt, t, locale)}</dd></div><div><dt>{t('ml.finished')}</dt><dd>{formatTimestamp(activeExperiment?.completedAt, t, locale)}</dd></div></dl>{activeExperiment?.status === 'succeeded' && activeExperiment.evaluationAvailable && <Link className={`button button-secondary ml-evaluation-link${showSuccessGlow ? ' is-success-glow' : ''}`} to={`/?step=evaluation&experimentId=${encodeURIComponent(activeExperiment.id)}`}>{t('ml.viewEvaluation')} <ArrowUpRight size={14} aria-hidden="true" /></Link>}{!activeExperiment && <p className="ml-evaluation-empty">{t('ml.evaluationAfter')}</p>}</aside>
       </section>
 
       <section className="ml-history panel reveal reveal-5" aria-labelledby="ml-history-title"><div className="panel-heading ml-history-heading"><div><h2 id="ml-history-title">{t('ml.historyTitle')}</h2><p className="panel-subtitle">{t('ml.historySubtitle')}</p></div><span className="ml-panel-icon ml-panel-icon-violet"><Clock3 size={17} aria-hidden="true" /></span></div>

@@ -15,8 +15,20 @@ interface FilterBarProps {
   onApply: (filters: DashboardFilters) => void
 }
 
+function shortDateRange(start: string, end: string, locale: string): string {
+  const startDate = new Date(`${start}T00:00:00`)
+  const endDate = new Date(`${end}T00:00:00`)
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) return `${start} – ${end}`
+  if (startDate.getFullYear() === endDate.getFullYear() && startDate.getMonth() === endDate.getMonth()) {
+    const monthYear = new Intl.DateTimeFormat(locale, { month: 'short', year: '2-digit' }).format(endDate)
+    return `${startDate.getDate()}–${endDate.getDate()} ${monthYear}`
+  }
+  const format = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: '2-digit' })
+  return `${format.format(startDate)} – ${format.format(endDate)}`
+}
+
 export function FilterBar({ value, countries, minDate, maxDate, onChange, onApply }: FilterBarProps) {
-  const { t } = useLanguage()
+  const { t, locale } = useLanguage()
   const [validationMessage, setValidationMessage] = useState('')
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -45,7 +57,7 @@ export function FilterBar({ value, countries, minDate, maxDate, onChange, onAppl
 
   const summaryParts = [
     value.country || null,
-    value.startDate && value.endDate ? `${value.startDate} – ${value.endDate}` : value.startDate || value.endDate || null,
+    value.startDate && value.endDate ? shortDateRange(value.startDate, value.endDate, locale) : value.startDate || value.endDate || null,
   ].filter(Boolean)
   const summary = summaryParts.length ? summaryParts.join(' · ') : t('filter.allData')
 

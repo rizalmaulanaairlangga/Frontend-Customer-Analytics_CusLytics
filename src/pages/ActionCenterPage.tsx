@@ -99,7 +99,7 @@ export function ActionCenterPage({ service = actionCenterService }: { service?: 
   const filterSummaryParts = [
     category !== 'all' ? categoryLabels[category] : null,
     source !== 'all' ? sourceName(source, t) : null,
-    query.trim() ? `"${query.trim()}"` : null,
+    query.trim() ? `"${query.trim().length > 16 ? `${query.trim().slice(0, 16)}…` : query.trim()}"` : null,
   ].filter(Boolean)
 
   function resetFilters() { setCategory('all'); setSource('all'); setQuery('') }
